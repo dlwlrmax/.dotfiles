@@ -302,15 +302,21 @@ hl.window_rule({
 -- dispatched and the handler settles.
 local function game_monitor_obj()
   for _, m in ipairs(hl.get_monitors() or {}) do
-    if m.name == game_monitor then return m end
+    if m.name == game_monitor then
+      return m
+    end
   end
   return hl.get_active_monitor()
 end
 
 local function keep_poe_borderless(w)
-  if not vars.is_poe_game(w) then return end
+  if not vars.is_poe_game(w) then
+    return
+  end
   local mon = game_monitor_obj()
-  if not mon then return end
+  if not mon then
+    return
+  end
   local sel = "address:" .. w.address
   if (w.fullscreen or 0) ~= 0 then
     hl.dispatch(hl.dsp.window.fullscreen_state({ window = sel, internal = 0, client = 0 }))
@@ -332,18 +338,29 @@ local function keep_poe_borderless(w)
   end
 end
 
-for _, ev in ipairs({ "window.open", "window.title", "window.fullscreen",
-                      "window.move_to_workspace", "window.update_rules" }) do
-  pcall(hl.on, ev, function(w) pcall(keep_poe_borderless, w) end)
+for _, ev in ipairs({
+  "window.open",
+  "window.title",
+  "window.fullscreen",
+  "window.move_to_workspace",
+  "window.update_rules",
+}) do
+  pcall(hl.on, ev, function(w)
+    pcall(keep_poe_borderless, w)
+  end)
 end
 
 -- Hyprland emits no event for a plain client resize, and that is exactly how the
 -- game drifts off the rule, so sweep the windows that exist once in a while.
 pcall(hl.timer, function()
   local ok, wins = pcall(hl.get_windows)
-  if not ok or not wins then return end
+  if not ok or not wins then
+    return
+  end
   for _, w in ipairs(wins) do
-    if vars.is_poe_game(w) then pcall(keep_poe_borderless, w) end
+    if vars.is_poe_game(w) then
+      pcall(keep_poe_borderless, w)
+    end
   end
 end, { timeout = 3000, type = "repeat" })
 -- Awakened PoE Trade price-check overlay (class from lua/variables.lua). It runs
@@ -397,6 +414,11 @@ hl.window_rule({
   match = { class = "^(stalker-gamma-commander)$" },
   center = true,
   workspace = 7,
+})
+
+hl.window_rule({
+  match = { class = "^(hydralauncher)$" },
+  workspace = 4,
 })
 
 -- Steam client (not games: those are steam_app_*, handled above; not toasts:
