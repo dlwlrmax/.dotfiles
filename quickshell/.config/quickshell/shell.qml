@@ -23,6 +23,7 @@ import qs.clipboard
 import qs.systemtray
 import qs.settings
 import qs.sync
+import qs.backup
 import qs.wallpaper
 import qs.common
 import qs.osd
@@ -77,8 +78,8 @@ ShellRoot {
     }
 
     readonly property var panelNames: ["notif", "mpris", "volume", "weather", "todo", "calendar", "sysUsage",
-        "power", "battery", "net", "kde", "launcher", "clipboard", "tray", "settings", "sync", "wallpaper",
-        "browserPick"]
+        "power", "battery", "net", "kde", "launcher", "clipboard", "tray", "settings", "sync", "backup",
+        "wallpaper", "browserPick"]
 
     // qs ipc call panel toggle <name>   (names: qs ipc call panel list)
     IpcHandler {
@@ -502,6 +503,18 @@ ShellRoot {
                 name: "sync"; placement: "widget"
                 panel: Component {
                     SyncPanel {
+                        anchors.fill: parent
+                        onClose: Panels.close()
+                    }
+                }
+            }
+
+            PanelHost {
+                id: hBackup
+                targetScreen: screenScope.screenData
+                name: "backup"; placement: "widget"
+                panel: Component {
+                    BackupPanel {
                         anchors.fill: parent
                         onClose: Panels.close()
                     }

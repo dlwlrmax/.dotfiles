@@ -217,22 +217,6 @@ Item {
                     onTogglePanel: bar.togglePanel("notif", bar.centerOf(barNotif))
                 }
 
-                IconButton {
-                    id: syncWidget
-                    theme: bar.theme
-                    text: Glyphs.refresh
-                    glyphSize: bar.theme.fontSize + 8
-                    onClicked: bar.togglePanel("sync", bar.centerOf(syncWidget))
-
-                    HoverHandler { id: syncHover }
-                    BarTooltip {
-                        target: syncWidget
-                        theme: bar.theme
-                        hovered: syncHover.hovered
-                        text: "Sync config"
-                    }
-                }
-
                 ControlsWidget {
                     id: controlsWidget
                     visible: Prefs.show("controls")

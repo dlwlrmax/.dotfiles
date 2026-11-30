@@ -29,6 +29,10 @@ QtObject {
     property string syncLastRun: ""
     // Exit status of that run.
     property bool syncLastExit: false
+    // Backup panel: stamp of the last backup/rollback run, "" = never.
+    property string backupLastRun: ""
+    // Exit status of that run.
+    property bool backupLastExit: false
 
     readonly property var accentChoices: ["auto", "mauve", "blue", "lavender", "sapphire", "sky", "green", "yellow", "peach", "pink", "red"]
     readonly property var barItems: [
@@ -63,6 +67,7 @@ QtObject {
     function setSyncApply(map) { syncApply = map; save() }
     function setSyncCollect(map) { syncCollect = map; save() }
     function setSyncResult(ok, stamp) { syncLastRun = stamp; syncLastExit = ok; save() }
+    function setBackupResult(ok, stamp) { backupLastRun = stamp; backupLastExit = ok; save() }
 
     // Switching to the wallpaper theme also picks the wallpaper's own highlight;
     // switching back restores the default accent if it was "auto".
@@ -93,6 +98,10 @@ QtObject {
                     syncLastRun = p.syncLastRun
                     syncLastExit = !!p.syncLastExit
                 }
+                if (p.backupLastRun) {
+                    backupLastRun = p.backupLastRun
+                    backupLastExit = !!p.backupLastExit
+                }
             } catch (e) {}
         }
         _loaded = true
@@ -104,7 +113,8 @@ QtObject {
                                               themeMode: themeMode, autoFollow: autoFollow,
                                               hideHdmiOutput: hideHdmiOutput, wheelStep: wheelStep,
                                               syncApply: syncApply, syncCollect: syncCollect,
-                                              syncLastRun: syncLastRun, syncLastExit: syncLastExit }))
+                                              syncLastRun: syncLastRun, syncLastExit: syncLastExit,
+                                              backupLastRun: backupLastRun, backupLastExit: backupLastExit }))
     }
 
 }

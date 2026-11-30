@@ -297,6 +297,52 @@ Item {
                 }
             }
 
+            // ── config ──
+            SectionCard {
+                theme: root.theme
+                title: "Config"
+
+                // Same mechanism as the "Wallpapers…" chip in Theme: a direct
+                // Panels.toggle swaps the open panel, so this window closes and
+                // sync/backup opens. No widget anchor was recorded (centerX 0),
+                // so PanelHost centres the new panel on the screen.
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    Badge {
+                        theme: root.theme
+                        text: Glyphs.refresh + " Sync config"
+                        clr: theme.highlight
+                        pixelSize: theme.fontSize - 1
+                        implicitHeight: 26
+                        clickable: true
+                        onClicked: Panels.toggle("sync", Panels.screenName, 0)
+                    }
+
+                    Badge {
+                        theme: root.theme
+                        text: Glyphs.copy + " Backup config"
+                        clr: theme.blue
+                        pixelSize: theme.fontSize - 1
+                        implicitHeight: 26
+                        clickable: true
+                        onClicked: Panels.toggle("backup", Panels.screenName, 0)
+                    }
+
+                    Item { Layout.fillWidth: true }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: "Sync áp dụng cấu hình theo selection; backup lưu snapshot để rollback."
+                    color: theme.overlay0
+                    font.pixelSize: theme.fontSizeMin
+                    font.family: theme.fontUi
+                    wrapMode: Text.WordWrap
+                }
+            }
+
             // ── appearance ──
             SectionCard {
                 theme: root.theme
