@@ -279,7 +279,7 @@ Item {
                         implicitHeight: 26
                         clickable: !root.running
                         opacity: root.running ? 0.5 : 1
-                        onClicked: root.runSync([])
+                        onClicked: root.runSync(["apply"])
                     }
 
                     Badge {
@@ -290,7 +290,7 @@ Item {
                         implicitHeight: 26
                         clickable: !root.running
                         opacity: root.running ? 0.5 : 1
-                        onClicked: root.runSync(["--dry-run"])
+                        onClicked: root.runSync(["apply", "--dry-run"])
                     }
 
                     Badge {
