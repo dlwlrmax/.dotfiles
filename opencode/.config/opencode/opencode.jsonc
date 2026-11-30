@@ -1,6 +1,8 @@
 {
-  "plugin": [
-    "oh-my-opencode-slim"
+  "plugins": [
+    {
+      "package": "oh-my-opencode-slim"
+    }
   ],
   "$schema": "https://opencode.ai/config.json",
   "model": "opencode/deepseek-v4.1-flash-free",
@@ -13,10 +15,17 @@
   "permission": {
     "external_directory": {
       "~/.config/opencode/context/**": "allow"
+    },
+    // Allowlist: bash permission prompt không tự mở được trong một số flow.
+    // Cho phép chạy lệnh dev server thường dùng không cần hỏi lại.
+    "bash": {
+      "npm run dev": "allow",
+      "npm run build": "allow",
+      "npm test *": "allow",
+      "composer *": "allow",
+      "php artisan serve": "allow",
+      "python *": "allow"
     }
-  },
-  "compaction": {
-    "prune": true
   },
   "mcp": {
     // MySQL template. Disabled globally per MCP scoping rule.
