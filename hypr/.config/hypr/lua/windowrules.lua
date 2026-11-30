@@ -203,6 +203,12 @@ hl.window_rule({
   center = true,
 })
 
+hl.window_rule({
+  match = { class = "^(zen)$", title = "^(Little Zen)$" },
+  float = true,
+  center = true,
+})
+
 -- DBeaver (class "DBeaver"). Rule regexes are RE2 FullMatch — the whole
 -- string must match — which is why an older `^DBeaver\\s` title split never
 -- took effect ("DBeaver 26.2.2" needs the trailing `.*`).
