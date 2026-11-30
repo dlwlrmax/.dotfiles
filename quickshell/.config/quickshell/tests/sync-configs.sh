@@ -68,7 +68,9 @@ check "engine passes bash -n" bash -n "$engine"
 check "post-merge hook passes bash -n" bash -n "$scripts/git-hooks/post-merge"
 check "hook calls the engine without pulling" grep -q 'sync-configs.sh" apply --no-pull --quiet' "$scripts/git-hooks/post-merge"
 bash "$engine" frobnicate >/dev/null 2>&1; check "unknown mode exits 2" test "$?" = 2
+check "bad mode is logged for debugging" grep -q "bad mode: frobnicate" "$HOME/.cache/quickshell-sync.log"
 bash "$engine" apply --bogus >/dev/null 2>&1; check "unknown flag exits 2" test "$?" = 2
+check "bad flag is logged for debugging" grep -q "bad flag: --bogus" "$HOME/.cache/quickshell-sync.log"
 
 # ── --list: header-consistent TSV, selected straight from the file ──
 rows="$(bash "$engine" --list 2>/dev/null)"
@@ -191,6 +193,16 @@ check "file-target symlink is skipped with the note" grep -q "live path ~/.confi
 check "file-target symlink collects nothing" grep -q "nothing collected" <<< "$out"
 check "file-target symlink leaves the repo side alone" bash -c 'grep -qx "{\"live\":true}" "$1/opencode/.config/opencode/cli.json" && [ ! -L "$1/opencode/.config/opencode/cli.json" ]' _ "$DOTFILES_DIR"
 
+# ── collect: commit message names only groups that actually staged ──
+# opencode-cli stages (real file, new content); opencode-skills is skipped
+# (skills is still a symlink), so it must not appear in the message.
+rm -f "$HOME/.config/opencode/cli.json"
+printf '{"live":2}\n' > "$HOME/.config/opencode/cli.json"
+write_selection '{"collect":{"opencode-cli":true,"opencode-skills":true}}'
+out="$(bash "$engine" collect 2>/dev/null)"; rc=$?
+check "partially-staged collect exits 0" test "$rc" = 0
+check "commit message names only the staged group" bash -c 'grep -q "committed: sync: collect opencode-cli (not pushed)" <<< "$1" && ! grep -q "collect opencode-cli opencode-skills" <<< "$1"' _ "$out"
+
 # ── missing/empty selection: safe no-op, exit 0 ──
 rm -f "$selection"
 out="$(bash "$engine" apply --no-pull 2>/dev/null)"; rc=$?
@@ -212,12 +224,24 @@ write_selection '{"collect":{"bogus-group":true}}'
 out="$(bash "$engine" collect 2>/dev/null)"; rc=$?
 check "collect with only an unknown group warns and no-ops" bash -c '[ "$1" = 0 ] && grep -q "unknown collect group .bogus-group." <<< "$2"' _ "$rc" "$out"
 
-# ── --quiet: silent, unlogged ──
+# ── --quiet: silent on stdout, still logged (hook traceability) ──
 rm -f "$HOME/.cache/quickshell-sync.log"
 write_selection '{"apply":{"swaync":true}}'
 out="$(bash "$engine" apply --dry-run --no-pull --quiet 2>/dev/null)"
 check "--quiet prints nothing" test -z "$out"
-check "--quiet writes no log" test ! -e "$HOME/.cache/quickshell-sync.log"
+check "--quiet still logs the run" grep -q "run: sync-configs.sh apply --dry-run --no-pull --quiet" "$HOME/.cache/quickshell-sync.log"
+
+# ── apply: legacy absolute links are backed up and stow re-links them ──
+# Last on purpose: the real apply turns the swaync stray into a stow link,
+# which earlier sections (no-op "leaves the stray file alone") assert about.
+rm -f "$HOME/.config/swaync/config.json"
+ln -s "$DOTFILES_DIR/swaync/.config/swaync/config.json" "$HOME/.config/swaync/config.json"
+write_selection '{"apply":{"swaync":true}}'
+out="$(SYNC_POST_TIMEOUT=1 bash "$engine" apply --dry-run --no-pull 2>/dev/null)"
+check "dry-run announces the legacy link backup" grep -q "backed up legacy link ~/.config/swaync/config.json (absolute text; stow will re-link)" <<< "$out"
+out="$(SYNC_POST_TIMEOUT=1 bash "$engine" apply --no-pull 2>/dev/null)"
+check "real apply re-links a legacy absolute link" bash -c '[ -L "$1/.config/swaync/config.json" ] && [ "$(readlink "$1/.config/swaync/config.json")" != "$2/swaync/.config/swaync/config.json" ] && case "$(readlink -f "$1/.config/swaync/config.json")" in "$2"/*) exit 0 ;; *) exit 1 ;; esac' _ "$HOME" "$DOTFILES_DIR"
+check "legacy link is kept in the timestamped backup" test -L "$(find "$HOME/.cache/dotfiles-stow-backup" -path '*/swaync/config.json' -print -quit)"
 
 echo
 if [ "$failed" -eq 0 ]; then echo "all $passed checks passed"; exit 0; fi

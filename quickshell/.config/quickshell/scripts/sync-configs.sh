@@ -44,9 +44,10 @@ invoked="$*"
 
 say() { [ "$QUIET" -eq 1 ] || printf '%s\n' "$*"; }
 
-# log LINE -> append a timestamped run record (suppressed by --quiet)
+# log LINE -> append a timestamped run record. Deliberately NOT gated on
+# --quiet: the post-merge hook runs quiet, and a hook run that nothing
+# recorded is a hook nobody can debug.
 log() {
-  [ "$QUIET" -eq 1 ] && return 0
   mkdir -p "$HOME/.cache" 2>/dev/null || true
   printf '%s %s\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')" "$*" >> "$log_file" 2>/dev/null || true
 }
@@ -63,17 +64,17 @@ MODE="${1:-}"
 case "$MODE" in
   apply|collect) shift ;;
   --list) shift ;;
-  *) usage; exit 2 ;;
+  *) usage; log "bad mode: ${MODE:-<none>} (invoked as: sync-configs.sh $invoked)"; exit 2 ;;
 esac
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY_RUN=1 ;;
     --no-pull)
-      [ "$MODE" = apply ] || { usage; exit 2; }
+      [ "$MODE" = apply ] || { usage; log "bad flag: $1 (only valid for apply)"; exit 2; }
       NO_PULL=1 ;;
     --quiet) QUIET=1 ;;
-    *) usage; exit 2 ;;
+    *) usage; log "bad flag: $1"; exit 2 ;;
   esac
   shift
 done
@@ -167,7 +168,9 @@ pkg_anchor() {
   return 1
 }
 
-backup_dir="$backup_root/$(date +%Y%m%d-%H%M%S)"
+# PID suffix: two runs inside the same second must not overwrite each
+# other's backups.
+backup_dir="$backup_root/$(date +%Y%m%d-%H%M%S)-$$"
 moved=0
 
 # Back up anything under ~ that would collide with the package's files
@@ -196,6 +199,22 @@ backup_blocking() {
         mv "$target" "$backup_dir/$rel"
       fi
       say "backed up ~/$rel (was not stowed; repo copy wins)"
+      moved=$((moved + 1))
+    elif [ -L "$target" ] && [[ "$(readlink "$target")" == /* ]] && resolve_ok "$target"; then
+      # Legacy manual link: absolute text that happens to point into the
+      # repo. It resolves fine, but stow only owns links IT created, so a
+      # restow fails with "existing target is not owned by stow" (that is
+      # exactly the 8-custom-skills + dolphin service production
+      # incident). Treat it as a stray: the link carries no unique content
+      # (the repo file is the source of truth), so back it up and let
+      # stow re-link in its own shape. Self-healing, no manual step.
+      if [ "$DRY_RUN" -eq 1 ]; then
+        say "[dry-run] mv ~/$rel (legacy absolute link) -> ~/${backup_dir#$HOME/}/$rel"
+      else
+        mkdir -p "$backup_dir/$(dirname "$rel")"
+        mv "$target" "$backup_dir/$rel"
+      fi
+      say "backed up legacy link ~/$rel (absolute text; stow will re-link)"
       moved=$((moved + 1))
     fi
   done < <(cd "$dotfiles/$pkg" && find . \( -type f -o -type l \) ! -name install.sh -print)
@@ -317,7 +336,7 @@ list_rows() {
 # ── apply: repo -> $HOME ────────────────────────────────────────────────
 do_apply() {
   local -a todo=()
-  local g pkg post pull_out out stowed=0 failed=0
+  local g pkg post protect pull_out out stowed=0 failed=0
   for g in "${m_groups[@]}"; do
     [ "${m_dir[$g]}" = apply ] || continue
     [ -n "${sel_apply[$g]:-}" ] && todo+=("$g")
@@ -373,6 +392,7 @@ do_apply() {
     else
       say "error: stow $pkg failed"
       [ -n "$out" ] && say "$out"
+      say "hint: run \`stow -n -v --ignore='install\\.sh' --dir \"$dotfiles\" --target \"$HOME\" $pkg\` to list the conflicting paths; apply already backs up real strays and legacy absolute links"
       failed=$((failed + 1))
       log "group $g: stow failed"
       continue
@@ -397,9 +417,15 @@ do_apply() {
   fi
 
   # Same closing contract as stow-configs.sh: exit 0 only when every
-  # manifest row passes the checker.
+  # manifest row passes the checker. A checker that cannot run (missing,
+  # not executable, or crashing) must not masquerade as "all healthy".
   local remaining
-  remaining="$("$checker" --list 2>/dev/null || true)"
+  if ! remaining="$("$checker" --list 2>/dev/null)"; then
+    say "warning: check-configs.sh unavailable or failed; cannot verify manifest health"
+    log "checker unavailable; health gate skipped"
+    [ "$failed" -eq 0 ] && return 0
+    return 1
+  fi
   if [ -z "$remaining" ] && [ "$failed" -eq 0 ]; then
     say "all manifest configs healthy"
     return 0
@@ -410,7 +436,7 @@ do_apply() {
 
 # ── collect: $HOME -> repo ───────────────────────────────────────────────
 do_collect() {
-  local -a todo=() staged=()
+  local -a todo=() staged=() done_groups=()
   local g rel src pkg dest entry name merged copied=0 failed=0
   for g in "${m_groups[@]}"; do
     [ "${m_dir[$g]}" = collect ] || continue
@@ -478,6 +504,7 @@ do_collect() {
         say "collected ~/$rel -> $pkg/$rel (merged $merged entries, symlinks skipped)"
         copied=$((copied + 1))
         staged+=("$pkg/$rel")
+        done_groups+=("$g")
         log "group $g: collected ~/$rel -> $pkg/$rel (merge, $merged entries)"
       else
         say "nothing to collect for ~/$rel (empty or only stow symlinks)"
@@ -490,6 +517,7 @@ do_collect() {
         say "collected ~/$rel -> $pkg/$rel"
         copied=$((copied + 1))
         staged+=("$pkg/$rel")
+        done_groups+=("$g")
         log "group $g: collected ~/$rel -> $pkg/$rel"
       else
         say "error: copying ~/$rel into $pkg failed"
@@ -510,15 +538,17 @@ do_collect() {
   fi
 
   # One commit for everything collected. Pathspec-scoped so user work
-  # already in the index is never swept in. NEVER pushes.
+  # already in the index is never swept in. NEVER pushes. The message
+  # names the groups that actually staged — skipped groups (missing
+  # path, symlink, no owner) must not claim credit.
   git -C "$dotfiles" add -A -- "${staged[@]}" >/dev/null 2>&1 || true
   if git -C "$dotfiles" diff --cached --quiet -- "${staged[@]}" >/dev/null 2>&1; then
     say "collected $copied path(s), no changes to commit"
     return 0
   fi
-  if git -C "$dotfiles" commit -m "sync: collect ${todo[*]}" -- "${staged[@]}" >/dev/null 2>&1; then
-    say "committed: sync: collect ${todo[*]} (not pushed)"
-    log "commit: sync: collect ${todo[*]}"
+  if git -C "$dotfiles" commit -m "sync: collect ${done_groups[*]}" -- "${staged[@]}" >/dev/null 2>&1; then
+    say "committed: sync: collect ${done_groups[*]} (not pushed)"
+    log "commit: sync: collect ${done_groups[*]}"
   else
     say "error: commit failed (git identity configured?)"
     log "commit failed"

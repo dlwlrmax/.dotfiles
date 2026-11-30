@@ -9,7 +9,9 @@ import qs.common
 // direction, label) and write ~/.local/state/quickshell/sync-selection.json,
 // which scripts/sync-configs.sh — and the post-merge hook — read, so a pull
 // from the terminal applies the same groups. Prefs keeps a fallback copy of
-// the selection plus the stamp of the last run.
+// the selection plus the stamp of the last run. The engine processes live in
+// the SyncRunner singleton, so closing this panel mid-run does not abort the
+// sync; this file is visuals + selection I/O and binds to the runner's state.
 Item {
     id: root
     property Theme theme: ThemeStore
@@ -20,21 +22,15 @@ Item {
     property var rows: []
     // group -> true per direction, mirroring the selection file.
     property var selection: ({ apply: {}, collect: {} })
-    // Run state. lastLog holds the tail of the finished run (this open only).
-    property bool running: false
-    property string lastLog: ""
-    property bool _pendingWrite: false
 
     readonly property var applyRows: rows.filter(function (r) { return r.direction === "apply" })
     readonly property var collectRows: rows.filter(function (r) { return r.direction === "collect" })
 
-    // Engine paths. scriptDir honors XDG_CONFIG_HOME, else ~/.config.
-    readonly property string scriptPath: theme.scriptDir + "/sync-configs.sh"
+    // Manifest path lives with the panel; the state dir, selection path and
+    // engine script path are owned by SyncRunner.
     readonly property string manifestPath: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config")
         + "/quickshell/deps/sync.list"
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state")
-        + "/quickshell"
-    readonly property string selectionPath: stateDir + "/sync-selection.json"
+    readonly property string selectionPath: SyncRunner.selectionPath
 
     // Capped to the screen under the bar; the list scrolls beyond that.
     readonly property real maxHeight: {
@@ -242,13 +238,13 @@ Item {
 
                     Spinner {
                         theme: root.theme
-                        visible: root.running
-                        running: root.running
+                        visible: SyncRunner.running
+                        running: SyncRunner.running
                         size: root.theme.fontSize
                     }
 
                     Badge {
-                        visible: !root.running && Prefs.syncLastRun !== ""
+                        visible: !SyncRunner.running && Prefs.syncLastRun !== ""
                         theme: root.theme
                         text: Prefs.syncLastExit ? Glyphs.check + " ok" : Glyphs.close + " fail"
                         clr: Prefs.syncLastExit ? root.theme.green : root.theme.red
@@ -256,7 +252,7 @@ Item {
                     }
 
                     Text {
-                        visible: !root.running && Prefs.syncLastRun !== ""
+                        visible: !SyncRunner.running && Prefs.syncLastRun !== ""
                         text: Prefs.syncLastRun
                         color: root.theme.overlay0
                         font.pixelSize: root.theme.fontSizeMin
@@ -277,9 +273,9 @@ Item {
                         solid: true
                         pixelSize: root.theme.fontSize - 1
                         implicitHeight: 26
-                        clickable: !root.running
-                        opacity: root.running ? 0.5 : 1
-                        onClicked: root.runSync(["apply"])
+                        clickable: !SyncRunner.running
+                        opacity: SyncRunner.running ? 0.5 : 1
+                        onClicked: SyncRunner.runSync(["apply"])
                     }
 
                     Badge {
@@ -288,9 +284,9 @@ Item {
                         clr: root.theme.blue
                         pixelSize: root.theme.fontSize - 1
                         implicitHeight: 26
-                        clickable: !root.running
-                        opacity: root.running ? 0.5 : 1
-                        onClicked: root.runSync(["apply", "--dry-run"])
+                        clickable: !SyncRunner.running
+                        opacity: SyncRunner.running ? 0.5 : 1
+                        onClicked: SyncRunner.runSync(["apply", "--dry-run"])
                     }
 
                     Badge {
@@ -299,15 +295,15 @@ Item {
                         clr: root.theme.peach
                         pixelSize: root.theme.fontSize - 1
                         implicitHeight: 26
-                        clickable: !root.running
-                        opacity: root.running ? 0.5 : 1
-                        onClicked: root.runSync(["collect"])
+                        clickable: !SyncRunner.running
+                        opacity: SyncRunner.running ? 0.5 : 1
+                        onClicked: SyncRunner.runSync(["collect"])
                     }
                 }
 
                 // Last lines of the finished run, monospace, capped at ~8 lines.
                 Rectangle {
-                    visible: root.lastLog !== ""
+                    visible: SyncRunner.lastLog !== ""
                     Layout.fillWidth: true
                     implicitHeight: Math.min(logArea.implicitHeight, 8 * (root.theme.fontSizeMin + 6))
                     radius: root.theme.radiusMd
@@ -321,7 +317,7 @@ Item {
                         readOnly: true
                         textFormat: TextEdit.PlainText
                         wrapMode: TextArea.WrapAnywhere
-                        text: root.lastLog
+                        text: SyncRunner.lastLog
                         color: root.theme.subtext0
                         selectionColor: root.theme.highlight
                         font.pixelSize: root.theme.fontSizeMin
@@ -334,7 +330,11 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: "Pull bằng terminal cũng tự apply theo selection (post-merge hook)."
+                // The run is owned by the SyncRunner singleton, so closing
+                // this panel mid-run is safe — say so while it runs.
+                text: SyncRunner.running
+                    ? "Đang chạy — đóng panel không hủy sync."
+                    : "Pull bằng terminal cũng tự apply theo selection (post-merge hook)."
                 color: root.theme.overlay0
                 font.pixelSize: root.theme.fontSizeMin
                 font.family: root.theme.fontUi
@@ -406,16 +406,12 @@ Item {
             selection = { apply: Prefs.syncApply, collect: Prefs.syncCollect }
         } else {
             selection = defaultSelection()
-            ensureStateDir()   // write it once the dir surely exists
+            // Hand the runner the defaults; it writes them once the state
+            // dir surely exists. setChecked keeps pendingSelection current, so
+            // early toggles before mkdir completes are included in that write.
+            SyncRunner.pendingSelection = selection
+            SyncRunner.ensureStateDir()
         }
-    }
-
-    // Creates the state dir before the defaults are written. If the user
-    // already toggled something, the exit handler still writes the current
-    // selection, not the defaults.
-    function ensureStateDir() {
-        _pendingWrite = true
-        if (!mkdirProc.running) mkdirProc.running = true
     }
 
     function setChecked(direction, group, on) {
@@ -426,6 +422,9 @@ Item {
         var s = { apply: selection.apply, collect: selection.collect }
         s[direction] = next
         selection = s
+        // Keep the runner's pending-write copy current so early toggles before
+        // mkdir completes are included when the dir is finally written.
+        SyncRunner.pendingSelection = s
         writeSelection()
     }
 
@@ -438,39 +437,4 @@ Item {
         Prefs.setSyncCollect(selection.collect)
     }
 
-    // ── running the engine ──
-
-    function runSync(args) {
-        if (running) return
-        running = true
-        lastLog = ""
-        syncProc.command = ["bash", scriptPath].concat(args)
-        syncProc.running = true
-    }
-
-    function finishRun(ok) {
-        running = false
-        var combined = ((procOut.text || "") + "\n" + (procErr.text || "")).trim()
-        lastLog = combined.length > 0 ? tail(combined, 8) : ""
-        Prefs.setSyncResult(ok, Qt.formatDateTime(new Date(), "HH:mm dd/MM"))
-    }
-
-    function tail(text, n) {
-        var lines = text.split("\n")
-        if (lines.length > n) lines = lines.slice(lines.length - n)
-        return lines.join("\n")
-    }
-
-    Process {
-        id: mkdirProc
-        command: ["bash", "-c", "mkdir -p \"$1\"", "mkdir", root.stateDir]
-        onExited: if (root._pendingWrite) { root._pendingWrite = false; root.writeSelection() }
-    }
-
-    Process {
-        id: syncProc
-        stdout: StdioCollector { id: procOut }
-        stderr: StdioCollector { id: procErr }
-        onExited: exitCode => root.finishRun(exitCode === 0)
-    }
 }
