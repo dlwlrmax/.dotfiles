@@ -47,6 +47,13 @@ opencode/.config/opencode/skills/*
 !opencode/.config/opencode/skills/context7/**
 !opencode/.config/opencode/skills/task-management/
 !opencode/.config/opencode/skills/task-management/**
+!opencode/.config/opencode/skills/sql-web/
+!opencode/.config/opencode/skills/sql-web/**
+# Category pointer skills (75 dirs, ~744K): tiny vault indexes, synced by
+# choice 2026-11-30. The vault itself (skill-libraries/, 66MB third-party)
+# stays out of the repo — see skills/README.md for re-import commands.
+!opencode/.config/opencode/skills/*-category-pointer/
+!opencode/.config/opencode/skills/*-category-pointer/**
 .ocx
 nvim/.config/nvim/lazy-lock.json
 

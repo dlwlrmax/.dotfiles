@@ -53,5 +53,8 @@
   "attention": {
     "notifications": true,
     "sound": true
-  }
+  },
+  "plugins": [
+    "@davidaayers/opencode-go-usage-plugin"
+  ]
 }
