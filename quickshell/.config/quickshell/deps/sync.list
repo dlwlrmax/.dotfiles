@@ -30,7 +30,7 @@
 fish	apply	Fish shell	fish	-
 hypr	apply	Hyprland WM	hypr	hyprctl reload
 rofi	apply	Rofi launcher	rofi	-
-swaync	apply	SwayNC notifications	swaync	swaync-client -R
+swaync	apply	SwayNC notifications	swaync	pgrep -x swaync >/dev/null 2>&1 && swaync-client -R || true
 mako	apply	Mako notifications (fallback)	mako	-
 quickshell	apply	Quickshell bar & panels	quickshell	-
 mpv	apply	mpv media player	mpv	-
