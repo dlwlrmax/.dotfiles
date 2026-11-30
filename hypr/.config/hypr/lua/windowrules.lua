@@ -56,8 +56,11 @@ hl.window_rule({
   match = { class = "^(google-chrome)$" },
   workspace = overrides.chrome_workspace or 1,
 })
+-- title must be non-empty: Steam's dropdown menus / tooltips are untitled
+-- xwayland windows (managed since Hyprland 0.57) that position themselves;
+-- matching them here would yank them to screen center.
 hl.window_rule({
-  match = { class = "^(steam|net.lutris.Lutris)$", title = "negative:^notificationtoasts.*$" },
+  match = { class = "^(steam|net.lutris.Lutris)$", title = "negative:^(notificationtoasts.*|)$" },
   workspace = 4,
   center = true,
 })
@@ -428,9 +431,12 @@ hl.window_rule({
 })
 
 -- Steam client (not games: those are steam_app_*, handled above; not toasts:
--- those are placed corner-wise by the "steam-toast" rule below).
+-- those are placed corner-wise by the "steam-toast" rule below). Title must be
+-- non-empty: dropdown menus / tooltips / hovercards are untitled xwayland
+-- windows (managed since Hyprland 0.57) that position themselves — matching
+-- them here would float+center them at screen center.
 hl.window_rule({
-  match = { class = "^(steam)$", title = "negative:^notificationtoasts.*$" },
+  match = { class = "^(steam)$", title = "negative:^(notificationtoasts.*|)$" },
   fullscreen = false,
   float = true,
   confine_pointer = false,
