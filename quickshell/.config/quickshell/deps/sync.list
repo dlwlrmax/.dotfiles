@@ -1,0 +1,55 @@
+# Config-sync manifest for scripts/sync-configs.sh (the settings panel's
+# "Sync configs" engine). Single source for both sync directions.
+# Format (TAB-separated):
+#   <group> <apply|collect> <label> <target> <post-cmd> <protect>
+# apply   rows: target = stow package restowed into $HOME (repo wins; stray
+#                blocking files are moved to a timestamped backup first,
+#                never deleted); post-cmd runs after the stow, '-' = none.
+#                protect = space-separated live paths ($HOME-relative) the
+#                host app owns and rewrites in place (e.g. the opencode
+#                TUI's cli.json, Sleev's opencode.jsonc routes). apply
+#                never moves them to backup and pins them with stow
+#                --ignore, so the live REAL file stays real. '-' or an
+#                omitted column = none.
+# collect rows: target = live path under $HOME copied back into the repo
+#                package that owns it (dirs merge; symlinks — stow links —
+#                are never collected, at any depth), then one auto-commit
+#                (never pushed).
+#
+# .config/opencode/opencode.jsonc stays machine-local in BOTH directions:
+# protected on the apply row, and no collect row — repo edits to it flow
+# through manual sync only.
+#
+# Which rows run is decided by the selection file the QML panel writes
+# (the engine only reads it):
+#   ~/.local/state/quickshell/sync-selection.json
+#   {"apply":{"<group>":true,...},"collect":{"<group>":true,...}}
+
+# apply: one row per bootstrap STOW_GROUPS member (portainer and opencode
+# included) — for apply rows the group name doubles as the package name
+fish	apply	Fish shell	fish	-
+hypr	apply	Hyprland WM	hypr	hyprctl reload
+rofi	apply	Rofi launcher	rofi	-
+swaync	apply	SwayNC notifications	swaync	swaync-client -R
+mako	apply	Mako notifications (fallback)	mako	-
+quickshell	apply	Quickshell bar & panels	quickshell	-
+mpv	apply	mpv media player	mpv	-
+stremio	apply	Stremio	stremio	-
+opencode	apply	OpenCode config package	opencode	-	.config/opencode/opencode.jsonc .config/opencode/cli.json
+obscura	apply	Obscura screenshot service	obscura	-
+wireplumber	apply	WirePlumber audio	wireplumber	-
+xdg-desktop-portal	apply	XDG desktop portal	xdg-desktop-portal	-
+ghostty	apply	Ghostty terminal	ghostty	-
+tmux	apply	tmux	tmux	-
+nvim	apply	Neovim	nvim	-
+gitui	apply	GitUI	gitui	-
+lazygit	apply	Lazygit	lazygit	-
+yazi	apply	Yazi file manager	yazi	-
+gtk-3.0	apply	GTK 3 theming	gtk-3.0	-
+gtk-4.0	apply	GTK 4 theming	gtk-4.0	-
+qt6ct	apply	qt6ct Qt theming	qt6ct	-
+portainer	apply	Portainer	portainer	-
+
+# collect: live state pulled back into the repo's opencode package
+opencode-cli	collect	OpenCode CLI state	.config/opencode/cli.json	-
+opencode-skills	collect	OpenCode skills	.config/opencode/skills	-

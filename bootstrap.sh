@@ -322,6 +322,45 @@ stage_aur_packages() {
 }
 
 # ---------------------------------------------------------------------------
+# Git hook stage
+# ---------------------------------------------------------------------------
+
+# Idempotently install the post-merge hook that re-syncs configs after a
+# pull (quickshell/.config/quickshell/scripts/git-hooks/post-merge). Only
+# copies when missing or different (cmp), keeps a .bak of a differing
+# predecessor, and never fails the bootstrap when .git is absent (worktree
+# or plain copy of the repo).
+install_post_merge_hook() {
+  section "Git hooks"
+  local src="$REPO_DIR/quickshell/.config/quickshell/scripts/git-hooks/post-merge"
+  local hooks_dir="$REPO_DIR/.git/hooks"
+  if [ ! -f "$src" ]; then
+    info "hook source not in repo, skipping: $src"
+    return 0
+  fi
+  if [ ! -d "$hooks_dir" ]; then
+    info "no .git/hooks (worktree or non-repo copy), skipping post-merge hook"
+    return 0
+  fi
+  local dst="$hooks_dir/post-merge"
+  if cmp -s "$src" "$dst"; then
+    info "post-merge hook already up to date"
+    return 0
+  fi
+  if [ "$DRY_RUN" -eq 1 ]; then
+    info "would install post-merge hook (auto-syncs configs after a pull)"
+    return 0
+  fi
+  if [ -e "$dst" ]; then
+    cp "$dst" "$dst.bak"
+    info "existing post-merge hook kept as post-merge.bak"
+  fi
+  cp "$src" "$dst"
+  chmod +x "$dst"
+  info "installed post-merge hook (auto-syncs configs after a pull)"
+}
+
+# ---------------------------------------------------------------------------
 # Stow stage
 # ---------------------------------------------------------------------------
 
@@ -554,6 +593,7 @@ main() {
 
   stage_repo_packages
   stage_aur_packages
+  install_post_merge_hook
   stage_stow
   stage_fisher
   note_lerd

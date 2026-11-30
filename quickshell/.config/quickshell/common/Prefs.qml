@@ -21,6 +21,14 @@ QtObject {
     property bool hideHdmiOutput: true
     // Pixels per wheel notch in panels; 0 = native (per-machine, for hi-res wheels).
     property int wheelStep: 0
+    // Sync panel: stow groups included by "Pull & Sync now" / "Collect"
+    // (group -> true), a fallback copy of the selection file.
+    property var syncApply: ({})
+    property var syncCollect: ({})
+    // Stamp ("HH:mm dd/MM") of the last sync run, "" = never.
+    property string syncLastRun: ""
+    // Exit status of that run.
+    property bool syncLastExit: false
 
     readonly property var accentChoices: ["auto", "mauve", "blue", "lavender", "sapphire", "sky", "green", "yellow", "peach", "pink", "red"]
     readonly property var barItems: [
@@ -52,6 +60,9 @@ QtObject {
     function setAutoFollow(v) { autoFollow = v; save() }
     function setHideHdmiOutput(v) { hideHdmiOutput = v; save() }
     function setWheelStep(v) { wheelStep = v; save() }
+    function setSyncApply(map) { syncApply = map; save() }
+    function setSyncCollect(map) { syncCollect = map; save() }
+    function setSyncResult(ok, stamp) { syncLastRun = stamp; syncLastExit = ok; save() }
 
     // Switching to the wallpaper theme also picks the wallpaper's own highlight;
     // switching back restores the default accent if it was "auto".
@@ -76,6 +87,12 @@ QtObject {
                 autoFollow = p.autoFollow !== false
                 hideHdmiOutput = p.hideHdmiOutput !== false
                 if (p.wheelStep > 0) wheelStep = p.wheelStep
+                if (p.syncApply) syncApply = p.syncApply
+                if (p.syncCollect) syncCollect = p.syncCollect
+                if (p.syncLastRun) {
+                    syncLastRun = p.syncLastRun
+                    syncLastExit = !!p.syncLastExit
+                }
             } catch (e) {}
         }
         _loaded = true
@@ -85,7 +102,9 @@ QtObject {
         if (!_loaded) return
         Db.cachePut("prefs", JSON.stringify({ accentName: accentName, hidden: hidden, statsAllScreens: statsAllScreens,
                                               themeMode: themeMode, autoFollow: autoFollow,
-                                              hideHdmiOutput: hideHdmiOutput, wheelStep: wheelStep }))
+                                              hideHdmiOutput: hideHdmiOutput, wheelStep: wheelStep,
+                                              syncApply: syncApply, syncCollect: syncCollect,
+                                              syncLastRun: syncLastRun, syncLastExit: syncLastExit }))
     }
 
 }

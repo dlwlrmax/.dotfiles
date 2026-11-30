@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# post-merge git hook, installed by bootstrap.sh into .git/hooks/.
+# A pull/merge just landed in the dotfiles repo: push the new configs into
+# $HOME, quietly. The engine only syncs the groups selected in
+# ~/.local/state/quickshell/sync-selection.json and is silent under
+# --quiet; a missing selection file makes it a safe no-op. This hook must
+# never block or fail a pull, hence the `|| true` (no exec: `exec X ||
+# true` can never reach the fallback — exec failure exits the shell) and
+# the explicit exit 0.
+
+"$HOME/.config/quickshell/scripts/sync-configs.sh" apply --no-pull --quiet || true
+exit 0
