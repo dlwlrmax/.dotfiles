@@ -186,7 +186,7 @@
     "cheap": {
       "orchestrator": {
         "model": "opencode-go/glm-5.3",
-        "variant": "max",
+        "variant": "high",
         "skills": [
           "*"
         ],
@@ -220,7 +220,7 @@
       },
       "designer": {
         "model": "opencode-go/glm-5.3",
-        "variant": "max",
+        "variant": "high",
         "skills": [],
         "mcps": []
       },
