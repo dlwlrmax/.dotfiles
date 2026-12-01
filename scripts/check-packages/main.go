@@ -64,7 +64,7 @@ var packageDB = []struct{ Name, Group string; IsPipx bool }{
 	{Name: "swaync", Group: "core"}, {Name: "rofi", Group: "core"}, {Name: "walker", Group: "core"},
 	{Name: "grim", Group: "core"}, {Name: "slurp", Group: "core"}, {Name: "wl-clipboard", Group: "core"},
  {Name: "cliphist", Group: "core"}, {Name: "swappy", Group: "core"}, {Name: "ghostty", Group: "core"},
-	{Name: "dolphin", Group: "core"}, {Name: "archlinux-xdg-menu", Group: "core"}, {Name: "fcitx5", Group: "core"}, {Name: "fcitx5-unikey", Group: "core"},
+	{Name: "dolphin", Group: "core"}, {Name: "archlinux-xdg-menu", Group: "core"}, {Name: "fcitx5", Group: "core"}, {Name: "fcitx5-bamboo", Group: "core"},
 	{Name: "fcitx5-configtool", Group: "core"}, {Name: "blueman", Group: "core"}, {Name: "easyeffects", Group: "core"},
 	{Name: "xdg-desktop-portal-hyprland", Group: "core"}, {Name: "xdg-desktop-portal-gtk", Group: "core"},
 	{Name: "xdg-desktop-portal", Group: "core"}, {Name: "qt6-wayland", Group: "core"}, {Name: "brightnessctl", Group: "core"},

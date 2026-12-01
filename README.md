@@ -74,7 +74,7 @@ paru -S mpv mpv-mpris yazi gitui lazygit
 paru -S go php nodejs docker docker-compose traefik
 
 # Input / audio
-paru -S fcitx5 fcitx5-gtk fcitx5-qt wireplumber
+paru -S fcitx5 fcitx5-gtk fcitx5-qt fcitx5-bamboo wireplumber
 
 # Theming
 paru -S gtk3 gtk4 qt6ct

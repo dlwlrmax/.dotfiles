@@ -26,6 +26,7 @@
 # checker flags any machine where they are missing)
 .config/fcitx5/config	optional	fcitx5 input method (ALT+Z) main config
 .config/fcitx5/profile	optional	fcitx5 input method profile
+.config/fcitx5/conf/bamboo.conf	optional	fcitx5 bamboo engine (Vietnamese, Telex)
 .config/qt6ct/qt6ct.conf	optional	Qt6 theme selector
 .config/zellij/config.kdl	optional	zellij multiplexer config
 .config/systemd/user/obscura.service	optional	obscura systemd unit

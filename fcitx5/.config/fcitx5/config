@@ -40,7 +40,7 @@ ModifierOnlyKeyTimeout=250
 # Activate input method by default
 ActiveByDefault=False
 # Reset state on Focus In
-resetStateWhenFocusIn=Program
+resetStateWhenFocusIn=No
 # Share Input State
 ShareInputState=No
 # Show preedit in application

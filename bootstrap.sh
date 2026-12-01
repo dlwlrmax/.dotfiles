@@ -31,7 +31,7 @@ OPTIONAL_REPO=(
   # Dev / containers
   go php nodejs docker docker-compose traefik
   # Input / audio
-  fcitx5 fcitx5-gtk fcitx5-qt wireplumber
+  fcitx5 fcitx5-gtk fcitx5-qt fcitx5-bamboo wireplumber
   # Theming
   gtk3 gtk4 qt6ct
 )
