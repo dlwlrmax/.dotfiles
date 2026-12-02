@@ -347,6 +347,14 @@ local function keep_poe_borderless(w)
   end
 end
 
+-- These events fire synchronously inside CWindow::mapWindow /
+-- changeWorkspace / focus while the layout space for the window is still
+-- being constructed. Dispatching resize (or float/move) from inside that
+-- chain re-enters the layout and segfaults CSpace::resizeTarget (crash
+-- reports 2026-12-02 20:34 + 20:37, launched PoE). So: never act inline —
+-- hand the address to a 100 ms oneshot timer, by which time the map
+-- chain has unwound and the window object is stable. The 3 s sweep below
+-- remains the backstop if the tick fires on a dead window.
 for _, ev in ipairs({
   "window.open",
   "window.title",
@@ -355,7 +363,12 @@ for _, ev in ipairs({
   "window.update_rules",
 }) do
   pcall(hl.on, ev, function(w)
-    pcall(keep_poe_borderless, w)
+    if not (w and vars.is_poe_game(w)) then return end
+    local addr = w.address
+    pcall(hl.timer, function()
+      local win = hl.get_window("address:" .. addr)
+      if win then pcall(keep_poe_borderless, win) end
+    end, { timeout = 100, type = "oneshot" })
   end)
 end
 
