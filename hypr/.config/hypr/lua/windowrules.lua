@@ -17,6 +17,11 @@ local ws = {
 for _, v in ipairs(ws) do
   hl.window_rule({ match = { class = v.pat }, workspace = v.id })
 end
+-- Per-machine app → workspace rules (gitignored lua/local.lua):
+--   M.app_workspaces = { ["^class-regex$"] = workspace_id }
+for pat, id in pairs(overrides.app_workspaces or {}) do
+  hl.window_rule({ match = { class = pat }, workspace = id })
+end
 local pip_position = overrides.pip_position or "1358 644"
 local pip_size = "543 306"
 
@@ -186,7 +191,7 @@ hl.window_rule({
 -- Terminal opacity
 -- ──────────────────────────────────────────────
 hl.window_rule({ match = { class = "^(org.wezfurlong.wezterm)$" }, opacity = 0.95 })
-hl.window_rule({ match = { class = "^(com.mitchellh.ghostty|kitty)$" }, opacity = 0.90 })
+hl.window_rule({ match = { class = "^(com.mitchellh.ghostty|kitty|herdr-app)$" }, opacity = 0.90 })
 
 -- ──────────────────────────────────────────────
 -- Misc window rules

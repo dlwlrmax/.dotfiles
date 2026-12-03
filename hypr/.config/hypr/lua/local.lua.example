@@ -14,5 +14,15 @@ M.mpv_pip = true
 M.pipMonitor = 1
 -- Workspace on pipMonitor (DP-1 owns ws 1-9); needed so zen PiP is not sent to ws 10 (HDMI).
 M.pipWorkspace = 1
+-- Workspace for the terminal (shared default: 10).
+M.terminal_ws = 4
+-- Per-machine app → workspace rules (class regex → ws id).
+M.app_workspaces = {
+  ["^herdr-app$"] = 10,
+}
+-- Per-machine autostart entries (consumed by autostart.lua).
+M.extra_autostart = {
+  { delay = 5, cmd = "/home/kienct/.local/bin/herdr-app" },
+}
 
 return M
