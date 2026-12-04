@@ -92,6 +92,9 @@ hl.config({
     layout = "dwindle",
     modal_parent_blocking = true,
     gaps_out = 10,
+    -- Floating windows ignore gaps_out: without this, maximizing a floating
+    -- window (SUPER+F) fills the work area edge-to-edge, bigger than tiled.
+    float_gaps = 10,
     allow_tearing = true,
     no_focus_fallback = true,
     resize_on_border = true,
