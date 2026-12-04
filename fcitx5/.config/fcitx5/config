@@ -34,7 +34,7 @@ ModifierOnlyKeyTimeout=250
 0=Tab
 
 [Hotkey/TogglePreedit]
-0=Control+Alt+P
+0=Control+Alt+Shift+P
 
 [Behavior]
 # Activate input method by default
