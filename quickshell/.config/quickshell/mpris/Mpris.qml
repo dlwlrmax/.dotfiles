@@ -7,8 +7,8 @@ import qs.common
 Item {
     id: root
     property Theme theme: ThemeStore
-    // First player playing a titled track (paused/idle players hide the widget).
-    readonly property var currentPlayer: MediaInfo.playing
+    // First player playing a titled track, else first paused non-browser one.
+    readonly property var currentPlayer: MediaInfo.active
     property real maxWidth: 200
     signal togglePanel(int centerX)
 

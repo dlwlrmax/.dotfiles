@@ -129,8 +129,17 @@ Singleton {
     }
 
     // ── Current track / track changes ───────────────────────
-    // Same rule as the bar widget: first player that is playing a titled track.
+    // First player that is actually playing a titled track. Drives toasts/ticker;
+    // the bar widget uses `active` below to also stay visible while paused.
     readonly property var playing: (Mpris.players.values || []).find(p => p && p.isPlaying && p.trackTitle) ?? null
+
+    // Bar widget source: keep showing while paused. First playing player with a
+    // titled track, else first paused one. Browsers are excluded from the paused
+    // fallback: they keep a paused MPRIS player on the last watched tab forever.
+    readonly property var active: playing
+        ?? (Mpris.players.values || []).find(p => p
+            && p.playbackState === MprisPlaybackState.Paused
+            && p.trackTitle && !isBrowser(p)) ?? null
     readonly property string _nowKey: playing ? playing.trackTitle + "\u0000" + (playing.trackArtist || "") : ""
     property string _lastKey: ""
     property bool _armed: false
