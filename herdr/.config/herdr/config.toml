@@ -101,8 +101,17 @@ opencode = [
 [ui.sidebar.spaces]
 row_gap = 1
 rows = [
-  ["state_icon", { token = "workspace", bold = true }],
-  [{ token = "branch", fg = "#7dcfff" }, "git_status",
+  ["state_icon", { token = "workspace", bold = true, rules = [
+    { starts_with = "wip", fg = "#e0af68", ignore_case = true },
+    { starts_with = "tmp", fg = "#565f89", ignore_case = true },
+  ] }],
+  [{ token = "branch", fg = "#7dcfff", rules = [
+    { equals = "main", fg = "#bb9af7", bold = true },
+    { equals = "master", fg = "#bb9af7", bold = true },
+    { starts_with = "feat", fg = "#9ece6a" },
+    { starts_with = "fix", fg = "#e0af68" },
+    { starts_with = "wip", fg = "#e0af68", dim = true },
+  ] }, "git_status",
     { token = "$git_clean", fg = "#9ece6a" },
     { token = "$git_dirty", fg = "#e0af68" },
     { token = "$git_conflict", fg = "#f7768e" }],
