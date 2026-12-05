@@ -51,30 +51,6 @@
       "command": ["npx", "@playwright/mcp@latest", "--cdp-endpoint", "http://127.0.0.1:9222"],
       "enabled": false
     },
-    "figma": {
-      "type": "local",
-      "command": ["npx", "-y", "figma-developer-mcp", "--stdio"],
-      "environment": {
-        "FIGMA_API_KEY": "{env:FIGMA_API_KEY}"
-      },
-      "enabled": false,
-      "timeout": 15000
-    },
-    // Lark/Feishu MCP template. Disabled globally per MCP scoping rule.
-    // Enable per project by repeating type+command (v2 rejects enabled-only
-    // entries) and adding the tool list for that project:
-    //   {"mcp":{"lark":{"type":"local",
-    //     "command":["npx","-y","@larksuiteoapi/lark-mcp","mcp","-a","{env:LARK_APP_ID}","-s","{env:LARK_APP_SECRET}","-t","<tools>"]}}}
-    "lark": {
-      "type": "local",
-      "command": [
-        "npx", "-y", "@larksuiteoapi/lark-mcp", "mcp",
-        "-a", "{env:LARK_APP_ID}",
-        "-s", "{env:LARK_APP_SECRET}"
-      ],
-      "enabled": false,
-      "timeout": 30000
-    },
     "context7": {
       "type": "remote",
       "url": "https://mcp.context7.com/mcp",
