@@ -71,12 +71,6 @@ command = "fullerzz.sesh.last"
 description = "switch to previous workspace (sesh)"
 
 [[keys.command]]
-key = "prefix+ctrl+v"
-type = "plugin_action"
-command = "persiyanov.reviewr.toggle"
-description = "toggle reviewr diff-review pane"
-
-[[keys.command]]
 key = "prefix+f"
 type = "plugin_action"
 command = "herdr-file-viewer.open-file-viewer"
