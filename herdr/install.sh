@@ -10,11 +10,19 @@ PLUGINS=(
   senna-lang/herdr-agent-usage
   qintmb/herdr-theme-picker
   ChmaraX/herdr-nvim
+  ezcorp-org/herdr-git-status
 )
 
 for p in "${PLUGINS[@]}"; do
   herdr plugin install "$p" --yes
 done
+
+# git-status: default mode is agents-panel; we want the spaces card.
+# Seed its machine-local config so sidebar mode + toggle survive reinstalls.
+gs_dir="$(herdr plugin config-dir ez-corp.git-status)"
+mkdir -p "$gs_dir"
+printf 'mode = "sidebar"\ninterval_seconds = 5\n' > "$gs_dir/config.toml"
+herdr plugin action invoke status-toggle --plugin ez-corp.git-status || true
 
 # usagebar needs one setup pass on a fresh machine: it seeds the plugin's own
 # config and prints config snippets. The sidebar rows are already in config.toml,
