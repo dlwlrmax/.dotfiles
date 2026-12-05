@@ -28,4 +28,4 @@ herdr plugin action invoke status-toggle --plugin ez-corp.git-status || true
 # config and prints config snippets. The sidebar rows are already in config.toml,
 # so only the toast block could be missing -- it is included there as well.
 herdr plugin action invoke usagebar.setup || true
-herdr server reload-config
+herdr server reload-config || true   # no-op on fresh machine before first launch
