@@ -55,6 +55,7 @@
     "sound": true
   },
   "plugins": [
-    "@davidaayers/opencode-go-usage-plugin"
+    "@davidaayers/opencode-go-usage-plugin",
+    "./herdr-opencode"
   ]
 }
