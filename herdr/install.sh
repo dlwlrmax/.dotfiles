@@ -8,6 +8,9 @@ PLUGINS=(
   fullerzz/herdr-plugin-sesh
   kryptamine/herdr-auto-title
   senna-lang/herdr-agent-usage
+  persiyanov/herdr-reviewr
+  smarzban/herdr-file-viewer
+  qintmb/herdr-theme-picker
 )
 
 for p in "${PLUGINS[@]}"; do
