@@ -65,7 +65,7 @@ command = "fullerzz.sesh.open-picker"
 description = "open Sesh picker"
 
 [[keys.command]]
-key = "prefix+ctrl+b"
+key = "prefix+l"
 type = "plugin_action"
 command = "fullerzz.sesh.last"
 description = "switch to previous workspace (sesh)"
