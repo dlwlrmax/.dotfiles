@@ -51,6 +51,7 @@ STOW_GROUPS=(
   "fish hypr rofi swaync mako"          # core desktop (waybar -> quickshell)
   "quickshell mpv stremio"                # live shell + media
   "opencode obscura wireplumber xdg-desktop-portal" # CLI + audio/portal
+  "herdr"                                 # terminal workspace manager
   "ghostty tmux nvim gitui lazygit yazi"  # terminal + dev (kitty unused)
   "gtk-3.0 gtk-4.0 qt6ct"                 # theming
   "portainer"                             # containers
