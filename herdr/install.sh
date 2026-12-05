@@ -9,6 +9,7 @@ PLUGINS=(
   kryptamine/herdr-auto-title
   senna-lang/herdr-agent-usage
   qintmb/herdr-theme-picker
+  ChmaraX/herdr-nvim
 )
 
 for p in "${PLUGINS[@]}"; do
