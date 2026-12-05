@@ -22,7 +22,7 @@ M.app_workspaces = {
 }
 -- Per-machine autostart entries (consumed by autostart.lua).
 M.extra_autostart = {
-  { delay = 5, cmd = "/home/kienct/.local/bin/herdr-app" },
+  { delay = 5, cmd = "$HOME/.local/bin/herdr-app" },
 }
 
 return M
