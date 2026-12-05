@@ -8,7 +8,6 @@ PLUGINS=(
   fullerzz/herdr-plugin-sesh
   kryptamine/herdr-auto-title
   senna-lang/herdr-agent-usage
-  smarzban/herdr-file-viewer
   qintmb/herdr-theme-picker
 )
 
