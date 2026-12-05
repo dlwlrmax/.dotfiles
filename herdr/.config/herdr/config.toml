@@ -33,7 +33,7 @@ next_workspace = "prefix+tab"
 cycle_pane_next = "alt+tab"
 cycle_pane_previous = "alt+shift+tab"
 close_workspace = "prefix+d"
-new_workspace = "prefix+w"
+new_worktree = "prefix+w"
 
 [[keys.command]]
 key = "prefix+g"
