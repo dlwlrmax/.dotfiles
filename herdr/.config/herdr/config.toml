@@ -1,7 +1,7 @@
 onboarding = false
 
 [theme]
-name = "terminal"
+name = "one-dark"
 auto_switch = false
 
 [ui]
@@ -99,3 +99,24 @@ key = "ctrl+shift+m"
 type = "plugin_action"
 command = "usagebar.refresh"
 description = "Agent Usage: refresh sidebar meters"
+
+[theme.custom]
+panel_bg = "#1a1b26"
+sidebar_bg = "#161620"
+active_row_bg = "#15161e"
+selection_bg = "#283457"
+surface0 = "#15161e"
+surface1 = "#414868"
+surface_dim = "#171822"
+overlay0 = "#414868"
+overlay1 = "#a9b1d6"
+text = "#c0caf5"
+subtext0 = "#a9b1d6"
+accent = "#7aa2f7"
+mauve = "#bb9af7"
+green = "#9ece6a"
+yellow = "#e0af68"
+red = "#f7768e"
+blue = "#7aa2f7"
+teal = "#7dcfff"
+peach = "#f7768e"
