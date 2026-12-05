@@ -25,7 +25,7 @@ qs_running() {
 [ -n "$url" ] || open_fallback
 command -v hyprctl >/dev/null && command -v jq >/dev/null || open_fallback
 
-terminals='^(com\.mitchellh\.ghostty|ghostty|kitty|Alacritty|alacritty|org\.wezfurlong\.wezterm|foot|footclient|org\.kde\.konsole)$'
+terminals='^(com\.mitchellh\.ghostty|ghostty|kitty|Alacritty|alacritty|org\.wezfurlong\.wezterm|foot|footclient|org\.kde\.konsole|herdr-app)$'
 browsers='^(zen|firefox|librewolf|floorp|waterfox|google-chrome|google-chrome-beta|chromium|brave-browser|vivaldi-stable|microsoft-edge|opera|thorium-browser|helium)$'
 
 # One hyprctl round trip and one jq for both questions (every fork here is time
