@@ -3,5 +3,6 @@ workspaces.conf
 lua/monitors.lua
 lua/workspaces.lua
 lua/local.lua
+scripts/dpms.local.sh
 dms/
 hyprland.conf.backup*

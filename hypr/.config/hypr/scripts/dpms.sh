@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
 # Turn every display off/on (used by hypridle).
 #
-# Hyprland 0.57.x implements "DPMS off" by disabling the CRTC, and that path
-# is broken on this system (verified on 0.57.2 / aquamarine 0.16):
+# On hosts where the compositor DPMS-off path is broken (see below), outputs
+# can instead be powered down with DDC/CI power mode (VCP 0xD6): the CRTC is
+# left alone, so there is no HPD event, no unwanted wakeup and no crash path,
+# while the panels still go to sleep. Waking them via dpms on has never
+# crashed anywhere, so the compositor path remains the fallback for failed
+# DDC writes and for hosts with no DDC list.
+#
+# Why DDC at all — Hyprland 0.57.x implements "DPMS off" by disabling the
+# CRTC, and that path can be broken (verified on 0.57.2 / aquamarine 0.16):
 #   - it can crash the compositor outright, silently, especially while a
 #     session lock is active (hyprwm/Hyprland#16840);
 #   - sinks that drop their HPD link when the CRTC goes down are re-added as
 #     brand-new outputs and modeset right back on ~9 s later
 #     (hyprwm/Hyprland#16855, #16858), so the screen never stays off.
 #
-# Every output is therefore powered down with DDC/CI power mode (VCP 0xD6):
-# the CRTC is left alone, so there is no HPD event, no unwanted wakeup and
-# no crash path, while the panels still go to sleep. The compositor DPMS
-# path remains only as a fallback for failed DDC writes (waking an output
-# with dpms on has never crashed here; dpms off has).
+# Per-machine DDC lists live in dpms.local.sh next to this script
+# (gitignored, same pattern as lua/local.lua). With no local file, every
+# output uses the compositor DPMS path.
 #
 # Usage: dpms.sh on|off|toggle
 set -euo pipefail
@@ -24,17 +29,14 @@ case "$action" in
   *) echo "usage: $(basename "$0") on|off|toggle" >&2; exit 1 ;;
 esac
 
-# Host-specific DDC handling: output:d6-power-down-value pairs. The value is
-# the VCP 0xD6 code used to put the panel to sleep; 1 (On) always wakes it.
-#   HDMI-A-1 (AOC 24G2W1G4)   d6=4 (deep off)  — I2C survives, proven in use.
-#   DP-1     (Samsung G5)     d6=4 (deep off)  — verified: standby + wake OK.
-#   DP-2     (MSI G255F)      d6=3 (suspend)    — d6=4 kills its I2C bus and
-#                                                drops HPD: the output vanishes
-#                                                from Hyprland and can only be
-#                                                woken with the power button.
-#                                                Verified: I2C stays alive in
-#                                                d6=3, wake works.
-DDC_OUTPUTS="HDMI-A-1:4 DP-1:4 DP-2:3"
+# Per-machine: output:d6-power-down-value pairs, set in dpms.local.sh
+# (gitignored). The value is the VCP 0xD6 code used to put the panel to
+# sleep; 1 (On) always wakes it. Empty = compositor DPMS for everything.
+DDC_OUTPUTS=""
+
+# shellcheck source=/dev/null
+local_conf="$(dirname "$0")/dpms.local.sh"
+[ -f "$local_conf" ] && . "$local_conf"
 
 state_file="${XDG_RUNTIME_DIR:-/tmp}/hypr-dpms-bus"
 
@@ -70,15 +72,23 @@ ddc_off_value() {
 }
 
 if [ "$action" = toggle ]; then
-  # Compositor dpmsStatus never flips for DDC-driven panels, so probe the
-  # first DDC output directly: a getvcp that fails or reports a non-On
-  # power state means the display is asleep.
   probe="$(printf '%s\n' $DDC_OUTPUTS | head -1 | cut -d: -f1)"
-  probe_bus="$(ddc_bus "$probe" || true)"
-  if [ -n "$probe_bus" ] && ddcutil -b "$probe_bus" getvcp d6 2>/dev/null | grep -q 'DPM: On'; then
-    action=off
-  else
+  probe_bus=""
+  [ -n "$probe" ] && probe_bus="$(ddc_bus "$probe" || true)"
+  if [ -n "$probe_bus" ]; then
+    # Compositor dpmsStatus never flips for DDC-driven panels, so probe a
+    # DDC output directly: a getvcp that fails or reports a non-On power
+    # state means the display is asleep.
+    if ddcutil -b "$probe_bus" getvcp d6 2>/dev/null | grep -q 'DPM: On'; then
+      action=off
+    else
+      action=on
+    fi
+  elif hyprctl monitors -j | grep -q '"dpmsStatus": *false'; then
+    # No DDC outputs configured: trust the compositor's DPMS state.
     action=on
+  else
+    action=off
   fi
 fi
 
