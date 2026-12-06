@@ -9,6 +9,8 @@ status_indicators = "dots"
 accent = "#89b4fa"
 agent_panel_sort = "priority"
 pane_borders = "always"
+prompt_new_workspace_name = false
+prompt_new_tab_name = false
 
 [ui.toast]
 delivery = "herdr"
