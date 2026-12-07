@@ -97,7 +97,7 @@
         "mcps": []
       },
       "eyes": {
-        "model": "opencode-go/gemini-4-argon",
+        "model": "opencode-go/claude-haiku-5-5",
         "skills": [],
         "mcps": []
       },
@@ -241,7 +241,7 @@
         "mcps": []
       },
       "eyes": {
-        "model": "opencode-go/gemini-4-argon",
+        "model": "opencode-go/claude-haiku-5-5",
         "skills": [],
         "mcps": []
       },
@@ -300,7 +300,7 @@
         "mcps": []
       },
       "eyes": {
-        "model": "opencode-go/gemini-4-argon",
+        "model": "opencode-go/claude-haiku-5-5",
         "skills": [],
         "mcps": []
       },
