@@ -297,6 +297,7 @@ task(
     <step id="3.1" name="Route" required="true">
       Check ALL delegation conditions before proceeding
       <decision>Eval: Task meets delegation criteria? → Decide: Delegate to subagent OR exec directly</decision>
+      <routing_hint>Bug fix with known root cause or mechanical multi-file edit → delegate to fixer (see task-delegation-specialists.md Decision Matrix). Single trivial edit with context already loaded → exec directly.</routing_hint>
       
       <if_delegating>
         <action>Create context bundle for subagent</action>

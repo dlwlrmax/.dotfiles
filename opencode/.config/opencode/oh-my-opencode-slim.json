@@ -43,6 +43,12 @@
         "skills": [],
         "mcps": []
       },
+      "eyes": {
+        "model": "openai/gpt-5.6-luna",
+        "variant": "medium",
+        "skills": [],
+        "mcps": []
+      },
       "fixer": {
         "model": "openai/gpt-5.6-luna",
         "variant": "high",
@@ -86,7 +92,12 @@
         ]
       },
       "designer": {
-        "model": "opencode-go/kimi-k2.7-code",
+        "model": "opencode-go/glm-5.3-flash",
+        "skills": [],
+        "mcps": []
+      },
+      "eyes": {
+        "model": "opencode-go/gemini-4-argon",
         "skills": [],
         "mcps": []
       },
@@ -163,6 +174,11 @@
         "skills": [],
         "mcps": []
       },
+      "eyes": {
+        "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+        "skills": [],
+        "mcps": []
+      },
       "fixer": {
         "model": [
           "opencode/mimo-v2.6-flash-free",
@@ -219,8 +235,13 @@
         ]
       },
       "designer": {
-        "model": "opencode-go/glm-5.3",
+        "model": "opencode-go/glm-5.3-flash",
         "variant": "high",
+        "skills": [],
+        "mcps": []
+      },
+      "eyes": {
+        "model": "opencode-go/gemini-4-argon",
         "skills": [],
         "mcps": []
       },
@@ -275,6 +296,11 @@
       "designer": {
         "model": "opencode-go/hy3",
         "variant": "high",
+        "skills": [],
+        "mcps": []
+      },
+      "eyes": {
+        "model": "opencode-go/gemini-4-argon",
         "skills": [],
         "mcps": []
       },

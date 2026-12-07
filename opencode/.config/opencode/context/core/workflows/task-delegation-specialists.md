@@ -105,6 +105,33 @@ task(
 
 ---
 
+## Fixer - Bounded Code Fixes
+
+**✅ DELEGATE when:**
+- Bug fix with known root cause (one or few files, clear edit path)
+- Mechanical multi-file edits (renames, pattern rewrites, repeated edits)
+- Applying a review's suggested diffs
+- Repairs after failed build/test run with exact errors in hand
+
+**❌ EXEC DIRECT when:**
+- One-line fix while orchestrator already holds full file context — spawning costs more than editing
+
+**Delegation pattern:**
+```javascript
+task(
+  subagent_type="fixer",
+  description="Fix {bug/mechanical edit}",
+  prompt="Load context from .tmp/sessions/{session-id}/context.md
+
+  Fix: {description}
+  Files: {paths}
+  Validation: {command to run}
+  Report exact commands, exit statuses, and evidence."
+)
+```
+
+---
+
 ## Decision Matrix
 
 | Scenario | Agent | Why |
@@ -113,6 +140,8 @@ task(
 | Test suite for auth | TestEngineer | Comprehensive coverage |
 | Security review | CodeReviewer | Security focus |
 | Single API endpoint | CoderAgent | Focused implementation |
+| Bug fix, root cause known | Fixer | Bounded edit, frees orchestrator context |
+| Mechanical rename/rewrite across files | Fixer | Multi-file, mechanical |
 | Complex multi-file feature | TaskManager → CoderAgent | Breakdown then implement |
 
 ---
