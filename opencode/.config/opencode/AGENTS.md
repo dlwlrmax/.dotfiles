@@ -39,6 +39,16 @@ Config changes apply live: OpenCode watches config files and hot-reloads MCP
 servers on save. `/reload` forces a full reload. No restart.
 Figma specifics (tools, URLs, gotchas): see `figma-mcp` skill.
 
+## Image rule
+
+Pasted/clipboard images never reach a text-only model — the harness drops them
+with `Cannot read "clipboard" (this model does not support image input)`.
+Do not ask the user to re-describe or re-send. The clipboard is still readable:
+`wl-paste -t image/png > /tmp/opencode/clip.png` (Wayland; `xclip -selection
+clipboard -t image/png -o` on X11), verify with `file`, then delegate to the
+`eyes` subagent with that path. Never claim you cannot see an image while it
+sits in the clipboard.
+
 ## ast_grep rule
 
 `ast_grep_search` re-enabled 2026-11-20 (deny removed from `opencode.jsonc`).
