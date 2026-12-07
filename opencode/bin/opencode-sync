@@ -1,0 +1,208 @@
+#!/usr/bin/env bash
+# opencode-sync — sync OpenCode settings from dotfiles (source of truth).
+#
+# Usage:
+#   opencode-sync          apply dotfile settings to live files
+#   opencode-sync --check  report drift only, apply nothing (exit 1 on drift,
+#                          exit 2 on parse error — scriptable)
+#   opencode-sync --diff   show live-vs-dotfile opencode.jsonc diff
+#
+# Exit codes: 0 clean/ok, 1 drift (--check) or aborted, 2 parse error.
+#
+# Layers:
+#   1. Symlinks: AGENTS.md + oh-my-opencode-slim.json must point into
+#      dotfiles; fixed if broken (reported, not fixed, in --check).
+#      Targets are computed from this repo's real location — works on any
+#      clone path, not just ~/.dotfiles.
+#   2. Project session MCP state: creates .opencode/opencode.json from
+#      opencode/project-mcp.json.template if missing. Never overwrites —
+#      session toggles are machine-local on purpose. Only manages THIS
+#      repo's .opencode; other projects copy the template themselves.
+#   3. Global opencode.jsonc: dotfile copy is truth. Live file is owned by
+#      the sleev harness (injects sleev-* keys + provider baseURL
+#      127.0.0.1:17321) and must stay a regular file. Apply = dotfile
+#      content + sleev bits from live, written as plain JSON. Live is
+#      backed up (rotating, 3 kept); comments live on in the dotfile copy.
+#      If live contains keys unknown to the merge (harness change, manual
+#      edit), they are reported before being dropped.
+#
+# Requires: bash, python3 (stdlib json), coreutils (realpath). realpath
+# --relative-to is used when available; otherwise absolute symlinks.
+set -euo pipefail
+
+DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+LIVE_DIR="${OPENCODE_SYNC_LIVE_DIR:-$HOME/.config/opencode}"
+DOT_OC="$DOTFILES/opencode/.config/opencode"
+MODE="${1:---apply}"
+
+say() { printf '%s\n' "$*"; }
+
+link_or_fix() {  # $1=name $2=quiet
+  if [ -L "$LIVE_DIR/$1" ]; then
+    [ -n "$2" ] || say "ok      $1 -> $(readlink "$LIVE_DIR/$1")"
+  elif [ -e "$LIVE_DIR/$1" ]; then
+    say "drift   $1 exists but is not a symlink — resolve manually"
+    DRIFT=1
+  elif [ -n "$2" ]; then
+    say "drift   $1 symlink missing"
+    DRIFT=1
+  else
+    mkdir -p "$LIVE_DIR"
+    local target
+    if target="$(realpath --relative-to="$LIVE_DIR" "$DOT_OC/$1" 2>/dev/null)"; then
+      ln -s "$target" "$LIVE_DIR/$1"
+    else
+      ln -s "$DOT_OC/$1" "$LIVE_DIR/$1"
+    fi
+    say "linked  $1 -> dotfiles"
+  fi
+}
+
+ensure_project_mcp() {  # $1=quiet
+  if [ -f "$DOTFILES/.opencode/opencode.json" ]; then
+    [ -n "$1" ] || say "ok      .opencode/opencode.json (machine-local, never synced)"
+  elif [ -n "$1" ]; then
+    say "drift   .opencode/opencode.json missing"
+    DRIFT=1
+  else
+    mkdir -p "$DOTFILES/.opencode"
+    cp "$DOTFILES/opencode/project-mcp.json.template" "$DOTFILES/.opencode/opencode.json"
+    say "created .opencode/opencode.json from template"
+  fi
+}
+
+# Prints merged JSON (dotfile truth + sleev bits from live) on stdout.
+# Exit 0 = drift (JSON printed), 1 = already in sync, 2 = parse error.
+# Warns on stderr about live-only keys the merge would drop.
+merge_jsonc() {
+  python3 - "$LIVE_DIR/opencode.jsonc" "$DOT_OC/opencode.jsonc" <<'PY'
+import json, sys
+
+def load_stripped(path):
+    # state-machine // stripper: keeps "https://" inside strings intact
+    text = open(path).read()
+    out, i, n = [], 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch == '"':
+            j = i + 1
+            while j < n:
+                if text[j] == "\\": j += 2; continue
+                if text[j] == '"': break
+                j += 1
+            out.append(text[i:j + 1]); i = j + 1; continue
+        if ch == "/" and i + 1 < n and text[i + 1] == "/":
+            while i < n and text[i] != "\n": i += 1
+            continue
+        out.append(ch); i += 1
+    return json.loads("".join(out))
+
+try:
+    live = load_stripped(sys.argv[1])
+    dot  = load_stripped(sys.argv[2])
+except (ValueError, OSError) as e:
+    print(f"parse-error: {e}", file=sys.stderr)
+    sys.exit(2)
+
+merged = json.loads(json.dumps(dot))
+for key in ("sleev-provider", "sleev-harness", "sleev"):
+    if key in live:
+        merged[key] = live[key]
+for name, entry in (live.get("provider") or {}).items():
+    opts = entry.get("options") or {}
+    headers = opts.get("headers") or {}
+    if "17321" in str(opts.get("baseURL", "")) or any(
+        str(k).startswith("sleev-") for k in headers
+    ):
+        merged.setdefault("provider", {})[name] = entry
+
+# report live-only keys the merge would drop (harness change / manual edit)
+dropped = []
+def walk(a, b, path=""):
+    if isinstance(a, dict) and isinstance(b, dict):
+        for k in a:
+            if k not in b:
+                dropped.append(path + k)
+            else:
+                walk(a[k], b[k], path + k + ".")
+if isinstance(live, dict) and isinstance(merged, dict):
+    walk(live, merged)
+if dropped:
+    print(
+        "warn    live-only keys dropped (not in dotfile, not sleev): "
+        + ", ".join(dropped),
+        file=sys.stderr,
+    )
+
+if merged == live:
+    sys.exit(1)  # already in sync — print nothing
+print(json.dumps(merged, indent=2))
+PY
+}
+
+# Wraps merge_jsonc so callers get: 0 drift (MERGED set), 1 in sync, 2 error.
+run_merge() {
+  MERGED=""
+  local rc=0
+  MERGED="$(merge_jsonc)" || rc=$?
+  return "$rc"
+}
+
+backup_live() {  # rotating backup, keep last 3
+  local live="$1" i
+  [ -f "$live.opencode-sync.bak.2" ] && mv -f "$live.opencode-sync.bak.2" "$live.opencode-sync.bak.3"
+  [ -f "$live.opencode-sync.bak.1" ] && mv -f "$live.opencode-sync.bak.1" "$live.opencode-sync.bak.2"
+  [ -f "$live.opencode-sync.bak" ]   && mv -f "$live.opencode-sync.bak"   "$live.opencode-sync.bak.1"
+  cp "$live" "$live.opencode-sync.bak"
+}
+
+DRIFT=0
+case "$MODE" in
+  --check)
+    link_or_fix AGENTS.md quiet
+    link_or_fix oh-my-opencode-slim.json quiet
+    ensure_project_mcp quiet
+    if [ ! -f "$LIVE_DIR/opencode.jsonc" ]; then
+      say "drift   live opencode.jsonc missing"
+      DRIFT=1
+    else
+      rc=0; run_merge || rc=$?
+      case "$rc" in
+        0) say "drift   live opencode.jsonc differs from dotfile (beyond sleev sections)"; DRIFT=1 ;;
+        1) say "ok      live opencode.jsonc in sync" ;;
+        *) say "parse-error live or dotfile opencode.jsonc is not valid JSONC — resolve manually"; exit 2 ;;
+      esac
+    fi
+    exit "$DRIFT"
+    ;;
+  --diff)
+    diff -u "$DOT_OC/opencode.jsonc" "$LIVE_DIR/opencode.jsonc" || true
+    ;;
+  --apply)
+    mkdir -p "$LIVE_DIR"
+    link_or_fix AGENTS.md ""
+    link_or_fix oh-my-opencode-slim.json ""
+    ensure_project_mcp ""
+    live="$LIVE_DIR/opencode.jsonc"
+    if [ ! -f "$live" ]; then
+      cp "$DOT_OC/opencode.jsonc" "$live"; chmod 600 "$live"
+      say "created live opencode.jsonc from dotfile"
+    else
+      rc=0; run_merge || rc=$?
+      case "$rc" in
+        0)
+          backup_live "$live"
+          printf '%s\n' "$MERGED" > "$live"; chmod 600 "$live"
+          say "updated live opencode.jsonc (backup: opencode.jsonc.opencode-sync.bak, keeps 3)"
+          ;;
+        1) say "ok      live opencode.jsonc in sync (sleev sections kept)" ;;
+        *) say "parse-error live or dotfile opencode.jsonc is not valid JSONC — nothing written"; exit 2 ;;
+      esac
+    fi
+    say "done. opencode hot-reloads config on save — no restart needed"
+    ;;
+  *)
+    say "usage: opencode-sync [--check|--diff|default: --apply]"
+    exit 1
+    ;;
+esac

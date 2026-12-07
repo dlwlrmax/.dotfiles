@@ -7,8 +7,8 @@ description: Enable and use the Figma MCP server (figma-developer-mcp / Framelin
 
 ## Hard rule
 
-**Never set `enabled: true` on the `figma` MCP server in the global config**
-(`~/.config/opencode/opencode.jsonc`). It must stay `enabled: false` globally.
+**Never enable the `figma` MCP server in the global config**
+(`~/.config/opencode/opencode.jsonc`). It must stay `"enabled": false` globally.
 
 Enable it only inside the project that needs it, via a project-level `opencode.json`.
 
@@ -17,7 +17,8 @@ every session. Global enable = slow startup + figma tool noise in unrelated proj
 
 ## Global config (canonical, keep as-is)
 
-`~/.config/opencode/opencode.jsonc` holds the server definition with `enabled: false`:
+`~/.config/opencode/opencode.jsonc` holds the template with `"enabled": false`
+(docs field `disabled` is ignored by host 2.4.5; see MCP scoping rule in AGENTS.md):
 
 ```jsonc
 {
@@ -33,7 +34,8 @@ every session. Global enable = slow startup + figma tool noise in unrelated proj
 }
 ```
 
-Do not delete the entry — project configs inherit `command` / `environment` / `timeout` from it.
+Do not delete the entry — it is the copy source for project overrides (V2 replaces
+the whole server object, so the project entry must repeat every field itself).
 
 ## Enable for a project
 
@@ -44,14 +46,18 @@ Create `opencode.json` at the **project root**:
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
     "figma": {
-      "enabled": true
+      "type": "local",
+      "command": ["npx", "-y", "figma-developer-mcp", "--stdio"],
+      "environment": { "FIGMA_API_KEY": "{env:FIGMA_API_KEY}" },
+      "timeout": 15000
     }
   }
 }
 ```
 
-That is the whole file. Global `command`, `environment`, `timeout` are deep-merged in;
-project `enabled: true` overrides global `enabled: false`.
+That is the whole file. V2 replaces the entire server object on override — nothing
+is deep-merged in, so repeat `type`, `command`, `environment` (and `timeout` if
+wanted). Omitting `enabled` means the server connects.
 
 Equivalent one-liner:
 
@@ -59,7 +65,13 @@ Equivalent one-liner:
 cat > opencode.json <<'EOF'
 {
   "$schema": "https://opencode.ai/config.json",
-  "mcp": { "figma": { "enabled": true } }
+  "mcp": {
+    "figma": {
+      "type": "local",
+      "command": ["npx", "-y", "figma-developer-mcp", "--stdio"],
+      "environment": { "FIGMA_API_KEY": "{env:FIGMA_API_KEY}" }
+    }
+  }
 }
 EOF
 ```
@@ -71,8 +83,9 @@ Accepted project-scoped locations (highest precedence first):
 1. `<project>/opencode.json` or `opencode.jsonc` (found walking up from cwd)
 2. `<project>/.opencode/opencode.json(c)`
 
-Precedence overall: **project > `OPENCODE_CONFIG` > global > remote**. Project config is
-**deep-merged** with global, not replaced.
+Precedence overall: **project > `OPENCODE_CONFIG` > global > remote**. General config
+merges across levels, but an `mcp` entry with the same name is **replaced whole**,
+not deep-merged.
 
 ### One-off / ad-hoc instead of a project file
 
@@ -84,7 +97,11 @@ OPENCODE_CONFIG=/tmp/opencode-figma.json opencode
 ```
 
 ```json
-{ "mcp": { "figma": { "enabled": true } } }
+{ "mcp": { "figma": {
+  "type": "local",
+  "command": ["npx", "-y", "figma-developer-mcp", "--stdio"],
+  "environment": { "FIGMA_API_KEY": "{env:FIGMA_API_KEY}" }
+} } }
 ```
 
 Other knobs: `OPENCODE_CONFIG_CONTENT` (inline JSON), `OPENCODE_CONFIG_DIR`,
@@ -99,13 +116,13 @@ Use `{env:FIGMA_API_KEY}` — never paste a raw `figd_...` token into a project 
 
 ## Disable again for a project
 
-Delete the `mcp.figma` block from the project `opencode.json` (or set `"enabled": false`),
-then restart OpenCode.
+Delete the `mcp.figma` block from the project `opencode.json` (or set
+`"enabled": false` in it).
 
-## Restart required
+## Reload
 
-MCP servers are wired up at host start. After adding/changing the project config,
-**restart OpenCode fully** (not just a new session), then verify.
+No restart needed: OpenCode watches config files and hot-reloads MCP servers
+on save. `/reload` forces a full reload if the hot reload misbehaves.
 
 ## Verify it loaded
 

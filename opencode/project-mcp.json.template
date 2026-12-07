@@ -1,0 +1,31 @@
+{
+  // Template for .opencode/opencode.json (project session MCP state,
+  // gitignored). Copy to .opencode/opencode.json, then toggle "enabled"
+  // freely — hot reload picks changes up, git never sees them.
+  // Entries must repeat type+command+environment (V2 replace rule).
+  "$schema": "https://opencode.ai/config.json",
+  "plugin": [],
+  "mcp": {
+    "pob": {
+      "type": "local",
+      "command": ["node", "{env:HOME}/pob/pob-mcp/build/index.js"],
+      "environment": {
+        "POB_LUA_ENABLED": "true",
+        "POB_CMD": "luajit",
+        "POB_PATH": "{env:HOME}/pob/PathOfBuilding/src",
+        "POB_DIRECTORY": "{env:HOME}/pob/builds",
+        "LUA_PATH": "{env:HOME}/pob/PathOfBuilding/src/lua/?.lua;{env:HOME}/pob/PathOfBuilding/src/lua/?/init.lua;./lua/?.lua;./lua/?/init.lua;;"
+      }
+    },
+    "browse": {
+      "type": "local",
+      "enabled": false,
+      "command": ["{env:HOME}/.local/bin/browse", "mcp"],
+      "cwd": "{env:HOME}",
+      "pool": true,
+      "environment": {
+        "OPENCODE_BROWSER_RUNTIME": "auto-update"
+      }
+    }
+  }
+}

@@ -16,19 +16,27 @@ Boundaries: code/commits/PRs written normal.
 
 ## MCP scoping rule
 
-Never flip an MCP server to `enabled: true` in global `~/.config/opencode/opencode.jsonc`.
-Define it there `"enabled": false` (command + shared env), then enable per project in
-project-root `opencode.json`. OpenCode v2 requires the override to repeat `type` + `command`;
-an enabled-only entry is dropped with `omitted enabled-only legacy MCP entry`.
+Never enable an MCP server in global `~/.config/opencode/opencode.jsonc`.
+Keep it there with `"enabled": false`. Docs say the V2 field is `disabled`,
+but host 2.4.5 ignores `disabled` and honors legacy `enabled`
+(tested 2026-12-07: `disabled: true` left the server connected, hot reload
+of `enabled: false` disconnected it). Retest on host upgrade.
+An `enabled`-only entry is dropped with `omitted enabled-only legacy MCP entry`.
+Enable per project in project-root `opencode.json`. V2 replaces the whole
+server object on override, so the project entry must repeat `type` +
+`command` + every env var it needs:
 
 ```jsonc
 {"mcp":{"mysql":{"type":"local",
   "command":["npx","-y","@easy-mcps/mysql-mcp-server"],
-  "environment":{"MYSQL_DATABASE":"<db>"}}}}
+  "environment":{"MYSQL_DATABASE":"<db>",
+    "MYSQL_HOST":"{env:MYSQL_HOST}","MYSQL_PORT":"{env:MYSQL_PORT}",
+    "MYSQL_USER":"{env:MYSQL_USER}","MYSQL_PASSWORD":"{env:MYSQL_PASSWORD}"}}}}
 ```
 
-Keys absent from the project entry (host/port/user/password, timeout) are inherited from
-global. Restart OpenCode after the change.
+Nothing is inherited from the global entry — server objects replace, not merge.
+Config changes apply live: OpenCode watches config files and hot-reloads MCP
+servers on save. `/reload` forces a full reload. No restart.
 Figma specifics (tools, URLs, gotchas): see `figma-mcp` skill.
 
 ## ast_grep rule

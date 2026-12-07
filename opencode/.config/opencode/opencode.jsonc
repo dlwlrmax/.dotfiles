@@ -28,13 +28,18 @@
     }
   },
   "mcp": {
-    // MySQL template. Disabled globally per MCP scoping rule.
-    // Enable per project by repeating type+command (v2 rejects enabled-only
-    // entries as "legacy") and pinning only the database name:
+    // MySQL template. Disabled globally per MCP scoping rule via legacy
+    // `enabled: false` — host 2.4.5 honors `enabled` but ignores the
+    // documented `disabled` field (tested 2026-12-07; retest on upgrade).
+    // Enable per project by repeating type+command+environment — V2 replaces
+    // the whole server object, so the project entry must also repeat
+    // host/port/user/password env:
     //   {"mcp":{"mysql":{"type":"local",
     //     "command":["npx","-y","@easy-mcps/mysql-mcp-server"],
-    //     "environment":{"MYSQL_DATABASE":"<db>"}}}}
-    // Host/port/user/password are inherited from here.
+    //     "environment":{"MYSQL_DATABASE":"<db>",
+    //       "MYSQL_HOST":"{env:MYSQL_HOST}","MYSQL_PORT":"{env:MYSQL_PORT}",
+    //       "MYSQL_USER":"{env:MYSQL_USER}","MYSQL_PASSWORD":"{env:MYSQL_PASSWORD}"}}}}
+    // Nothing is inherited from this entry.
     "mysql": {
       "type": "local",
       "command": ["npx", "-y", "@easy-mcps/mysql-mcp-server"],
@@ -60,8 +65,9 @@
     },
     // browse MCP. `browse install` wrote this under a stray "servers" key,
     // which v2 does not read — moved to a direct mcp key, disabled globally
-    // per MCP scoping rule. Enable per project by repeating type+command
-    // (see the root opencode.json). Machine-absolute paths rewritten portable
+    // per MCP scoping rule. Enable per project by repeating
+    // type+command+environment (V2 replaces the whole server object;
+    // see the root opencode.json). Machine-absolute paths rewritten portable
     // for dotfiles sync; re-apply {env:HOME} after re-running `browse install`.
     "browse": {
       "type": "local",
@@ -74,6 +80,17 @@
       "enabled": false,
       "environment": {
         "OPENCODE_BROWSER_RUNTIME": "auto-update"
+      }
+    },
+    // HBR ERP MCP (streamable HTTP, needs Sanctum Bearer token — 15-day
+    // expiry, renew by updating ERP_TOKEN in secrets.env). Disabled globally
+    // per scoping rule; enable per project by repeating type+url+headers.
+    "erp": {
+      "type": "remote",
+      "enabled": false,
+      "url": "https://erp.hbrholdings.vn/mcp",
+      "headers": {
+        "Authorization": "Bearer {env:ERP_TOKEN}"
       }
     }
   },
