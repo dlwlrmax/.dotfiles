@@ -4,6 +4,7 @@
 local vars = require("lua/variables")
 local ok, local_cfg = pcall(require, "lua/local")
 local overrides = ok and local_cfg or {}
+local zen_ws = ok and local_cfg.zen_ws or 10
 local ws = {
   { pat = "^(Chromium)$", id = 2 },
   { pat = "^(Lark|Ferdium|ferdium)$", id = 3 },
@@ -11,7 +12,7 @@ local ws = {
   { pat = "tabularis", id = 5 }, -- DBeaver: see dbeaver-* rules below
   { pat = "^(Postman|yaak-app|bruno|vesktop)$", id = 6 },
   { pat = "^(Spotify)$", id = 7 },
-  { pat = "^(zen-beta|zen)$", id = 10 },
+  { pat = "^(zen-beta|zen)$", id = zen_ws },
   { pat = "^(com.mitchellh.ghostty)$", id = overrides.terminal_ws or 10 },
 }
 for _, v in ipairs(ws) do
