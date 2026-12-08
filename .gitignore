@@ -49,6 +49,8 @@ opencode/.config/opencode/skills/*
 !opencode/.config/opencode/skills/task-management/**
 !opencode/.config/opencode/skills/sql-web/
 !opencode/.config/opencode/skills/sql-web/**
+!opencode/.config/opencode/skills/mcp-auto-enable/
+!opencode/.config/opencode/skills/mcp-auto-enable/**
 # Category pointer skills (75 dirs, ~744K): tiny vault indexes, synced by
 # choice 2026-11-30. The vault itself (skill-libraries/, 66MB third-party)
 # stays out of the repo — see skills/README.md for re-import commands.
