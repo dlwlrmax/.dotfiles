@@ -13,7 +13,7 @@ prompt_new_workspace_name = false
 prompt_new_tab_name = false
 
 [ui.toast]
-delivery = "herdr"
+delivery = "terminal"
 
 [keys]
 prefix = "ctrl+a"
@@ -85,19 +85,18 @@ description = "theme picker"
 [ui.sidebar.agents]
 row_gap = 1
 rows = [
-  ["state_icon", "$title"],
-  ["$provider", "$limit_high", { token = "$limit_mid", fg = "#e0af68" }, { token = "$limit_low", fg = "#f7768e" }],
-  ["$cache_high", { token = "$cache_mid", fg = "#e0af68" }, { token = "$cache_low", fg = "#f7768e" }],
-  ["$context"],
+  ["state_icon", "machine", "workspace", "tab"],
+  ["agent", "state_text"],
 ]
 
 [ui.sidebar.agents.rows_by_agent]
+claude = [
+  ["state_icon", "agent", "state_text"],
+  ["workspace", "tab"],
+]
 opencode = [
-  ["state_icon", "$title"],
-  [{ token = "terminal_title_stripped", dim = true }],
-  ["$provider", "$limit_high", { token = "$limit_mid", fg = "#e0af68" }, { token = "$limit_low", fg = "#f7768e" }],
-  ["$cache_high", { token = "$cache_mid", fg = "#e0af68" }, { token = "$cache_low", fg = "#f7768e" }],
-  ["$context"],
+  ["state_icon", "agent", "state_text"],
+  ["workspace", "tab"],
 ]
 
 [ui.sidebar.spaces]
@@ -128,25 +127,13 @@ rows = [
 [ui.toast.herdr]
 position = "bottom-left"
 
-[[keys.command]]
-key = "ctrl+shift+u"
-type = "plugin_action"
-command = "usagebar.open-limits"
-description = "Agent Usage: open limits pane"
-
-[[keys.command]]
-key = "ctrl+shift+m"
-type = "plugin_action"
-command = "usagebar.refresh"
-description = "Agent Usage: refresh sidebar meters"
-
 [theme.custom]
 panel_bg = "#1a1b26"
-sidebar_bg = "#13131a"
+sidebar_bg = "#161620"
 active_row_bg = "#15161e"
 selection_bg = "#283457"
 surface0 = "#15161e"
-surface1 = "#565f89"
+surface1 = "#414868"
 surface_dim = "#171822"
 overlay0 = "#414868"
 overlay1 = "#a9b1d6"
