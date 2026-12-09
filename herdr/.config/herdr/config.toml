@@ -5,12 +5,15 @@ name = "one-dark"
 auto_switch = false
 
 [ui]
-status_indicators = "dots"
-accent = "#89b4fa"
+status_indicators = "symbols"
+accent = "#7aa2f7"
 agent_panel_sort = "priority"
 pane_borders = "always"
 prompt_new_workspace_name = false
 prompt_new_tab_name = false
+tab_bar_right = [
+  { type = "command", command = "~/.config/herdr/scripts/active-space-label.sh", interval_seconds = 3, timeout_seconds = 2 },
+]
 
 [ui.toast]
 delivery = "terminal"
@@ -116,7 +119,8 @@ rows = [
     { token = "$git_clean", fg = "#9ece6a" },
     { token = "$git_dirty", fg = "#e0af68" },
     { token = "$git_conflict", fg = "#f7768e" }],
-  [{ token = "state_text", dim = true, rules = [
+  [{ token = "$topic", dim = true },
+   { token = "state_text", dim = true, rules = [
     { equals = "unknown", hide = true },
     { equals = "blocked", fg = "#f7768e", bold = true, dim = false },
     { equals = "working", fg = "#e0af68", dim = false },
@@ -128,14 +132,15 @@ rows = [
 position = "bottom-left"
 
 [theme.custom]
-panel_bg = "#1a1b26"
-sidebar_bg = "#161620"
-active_row_bg = "#15161e"
-selection_bg = "#283457"
-surface0 = "#15161e"
-surface1 = "#414868"
-surface_dim = "#171822"
-overlay0 = "#414868"
+# Tokyo Night Storm — darker
+panel_bg = "#1c202e"      # nền panel / viền pane
+sidebar_bg = "#15151c"    # nền sidebar, tối hơn panel cho chiều sâu
+active_row_bg = "#33467c"  # nền space active / agent focus
+selection_bg = "#252938"   # nền con trỏ navigate-mode
+surface0 = "#111116"
+surface1 = "#212433"
+surface_dim = "#191b24"
+overlay0 = "#565f89"
 overlay1 = "#a9b1d6"
 text = "#c0caf5"
 subtext0 = "#a9b1d6"
@@ -146,4 +151,4 @@ yellow = "#e0af68"
 red = "#f7768e"
 blue = "#7aa2f7"
 teal = "#7dcfff"
-peach = "#f7768e"
+peach = "#ff9e64"
