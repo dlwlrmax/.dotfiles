@@ -14,11 +14,41 @@ local M = {}
 
 -- Settings switched off while gaming; their current values are captured
 -- before switching, so the restore follows whatever variables.lua sets.
-local KEYS = { "animations.enabled", "decoration.blur.enabled", "decoration.shadow.enabled" }
+-- input.follow_mouse: hover-focus off during games (an APT overlay hover would
+-- eat WASD mid-map) AND a guaranteed restore on exit — one PoE 2 session left
+-- it stuck at 0 with nothing in any config/script writing it.
+local KEYS = {
+  "animations.enabled",
+  "decoration.blur.enabled",
+  "decoration.shadow.enabled",
+  "input.follow_mouse",
+}
 
 local S = { active = false, forced = nil, saved = nil }
 
 local vars = require("lua/variables")
+
+-- follow_mouse restore target comes from variables.lua (M.input), NOT from a
+-- live capture at game enter: something in the PoE 2 launch path (pointer/
+-- keyboard grab) zeroes input:follow_mouse before this profile's capture runs,
+-- so a live capture would "restore" 0 after the session.
+local FOLLOW_MOUSE_RESTORE = (vars.input and vars.input.follow_mouse) or 1
+
+-- Transitions log here when something misbehaves again.
+local DEBUG_LOG = "/tmp/opencode/gaming-debug.log"
+local function logf(fmt, ...)
+  local ok, f = pcall(io.open, DEBUG_LOG, "a")
+  if ok and f then
+    f:write(os.date("%H:%M:%S ") .. string.format(fmt, ...) .. "\n")
+    f:close()
+  end
+end
+
+local function read_follow_mouse()
+  local ok, v = pcall(hl.get_config, "input.follow_mouse")
+  if ok and type(v) == "number" then return v end
+  return nil
+end
 
 local function is_game(w)
   if not w then return false end
@@ -66,15 +96,38 @@ local function apply(on)
       if ok and v ~= nil then S.saved[k] = v else S.saved[k] = true end
       nest(k, false, cfg)
     end
+    -- Override the live capture: at PoE 2 launch the live value is already 0.
+    S.saved["input.follow_mouse"] = FOLLOW_MOUSE_RESTORE
+    logf(
+      "apply(true): follow_mouse live=%s captured-restore=%s",
+      tostring(read_follow_mouse()), tostring(FOLLOW_MOUSE_RESTORE)
+    )
   else
+    local restore = S.saved and S.saved["input.follow_mouse"] or FOLLOW_MOUSE_RESTORE
     for _, k in ipairs(KEYS) do
-      local v = true
+      local v = (k == "input.follow_mouse") and FOLLOW_MOUSE_RESTORE or true
       if S.saved and S.saved[k] ~= nil then v = S.saved[k] end
       nest(k, v, cfg)
     end
+    logf("apply(false): follow_mouse restore=%s", tostring(restore))
     S.saved = nil
   end
   hl.config(cfg)
+  if not on then
+    logf("apply(false): follow_mouse readback=%s", tostring(read_follow_mouse()))
+    -- Self-heal: if something re-zeroes follow_mouse right after game close
+    -- (post-restore strike), re-assert the config value a few seconds later.
+    pcall(hl.timer, function()
+      local v = read_follow_mouse()
+      if v ~= nil and v ~= FOLLOW_MOUSE_RESTORE then
+        logf(
+          "self-heal: follow_mouse drifted to %s, re-asserting %s",
+          tostring(v), tostring(FOLLOW_MOUSE_RESTORE)
+        )
+        pcall(hl.config, { input = { follow_mouse = FOLLOW_MOUSE_RESTORE } })
+      end
+    end, { timeout = 3000, type = "oneshot" })
+  end
   hl.exec_cmd("qs ipc call gaming set " .. tostring(on))
 end
 

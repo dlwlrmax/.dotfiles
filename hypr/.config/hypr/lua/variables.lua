@@ -82,6 +82,24 @@ hl.env("AWAKENED_POE_TRADE_OZONE_PLATFORM", "x11")
 -- breaks older SDL2/Proton titles. Opt in per game via Steam launch options:
 --   SDL_VIDEODRIVER=wayland %command%
 
+-- Exported so gaming.lua can restore follow_mouse to the *config* value
+-- instead of a live capture: a PoE 2 launch zeroes input:follow_mouse at
+-- grab time, before the gaming profile's capture runs, so a live capture
+-- would "restore" 0 after the session ends.
+M.input = {
+  kb_layout = "us",
+  kb_variant = "",
+  kb_model = "",
+  kb_options = "",
+  kb_rules = "",
+  follow_mouse = 1,
+  repeat_rate = 35,
+  repeat_delay = 200,
+  touchpad = {
+    natural_scroll = false,
+  },
+}
+
 hl.config({
   general = {
     border_size = 3,
@@ -135,19 +153,7 @@ hl.config({
     enabled = true,
   },
 
-  input = {
-    kb_layout = "us",
-    kb_variant = "",
-    kb_model = "",
-    kb_options = "",
-    kb_rules = "",
-    follow_mouse = 1,
-    repeat_rate = 35,
-    repeat_delay = 200,
-    touchpad = {
-      natural_scroll = false,
-    },
-  },
+  input = M.input,
 
   xwayland = {
     force_zero_scaling = true,
