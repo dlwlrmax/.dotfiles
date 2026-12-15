@@ -152,11 +152,22 @@ a.f small{color:var(--muted);margin-left:auto;padding-left:6px;font-size:11px}
 main{flex:1;display:flex;flex-direction:column;min-width:0}
 #bar{padding:6px 12px;border-bottom:1px solid #2a2e42;display:flex;gap:12px;align-items:center;color:var(--muted)}
 #bar a{color:var(--accent)}#bar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tog{background:none;border:0;color:var(--fg);cursor:pointer;padding:2px;display:flex;border-radius:4px}#tog:hover{background:#1f2335}#tog svg{width:18px;height:18px}
+#scrim{display:none}
+body.collapsed aside{display:none}
+/* narrow screens: sidebar hidden, opens as overlay */
+@media (max-width:1100px){
+  aside{position:fixed;z-index:10;inset:0 auto 0 0;max-width:85vw;box-shadow:4px 0 24px #0008}
+  body:not(.open) aside{display:none}
+  body.collapsed.open aside{display:flex}
+  body.open #scrim{display:block;position:fixed;inset:0;z-index:9;background:#0006}
+}
 iframe{flex:1;border:0;background:#fff}
 #empty{margin:auto;color:var(--muted)}
 </style></head><body>
 <aside><header><b>Docs <i id="dot" title="live reload"></i></b><input id="q" placeholder="Lọc file… (/)" autocomplete="off"></header><div id="tree"></div></aside>
-<main><div id="bar"><span id="cur">—</span><a id="open" target="_blank" hidden>mở tab mới ↗</a></div><div id="empty">Chọn file bên trái</div><iframe id="view" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads" hidden></iframe></main>
+<div id="scrim"></div>
+<main><div id="bar"><button id="tog" title="Ẩn/hiện danh sách (b)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><span id="cur">—</span><a id="open" target="_blank" hidden>mở tab mới ↗</a></div><div id="empty">Chọn file bên trái</div><iframe id="view" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads" hidden></iframe></main>
 <script>
 const $=s=>document.querySelector(s);
 let files=[],cur=decodeURIComponent(location.hash.slice(2)),fresh=new Set(),openDirs=new Set(JSON.parse(localStorage.openDirs||'[]'));
@@ -209,9 +220,21 @@ function show(keepScroll){
   $('#cur').textContent=cur;$('#open').href=src;$('#open').hidden=false;document.title=cur.split('/').pop()+' — Docs';
   fresh.delete(cur);render();
 }
-addEventListener('hashchange',()=>{cur=decodeURIComponent(location.hash.slice(2));show(false)});
+const narrow=matchMedia('(max-width:1100px)');
+if(localStorage.collapsed==='1')document.body.classList.add('collapsed');
+function toggleSidebar(){
+  if(narrow.matches)document.body.classList.toggle('open');
+  else localStorage.collapsed=document.body.classList.toggle('collapsed')?'1':'0';
+}
+const closeOverlay=()=>document.body.classList.remove('open');
+$('#tog').onclick=toggleSidebar;
+$('#scrim').onclick=closeOverlay;
+$('#tree').addEventListener('click',e=>{if(e.target.closest('a.f'))closeOverlay()});
+narrow.addEventListener('change',closeOverlay);
+addEventListener('hashchange',()=>{cur=decodeURIComponent(location.hash.slice(2));show(false);closeOverlay()});
 $('#q').addEventListener('input',render);
-addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==$('#q')){e.preventDefault();$('#q').focus()}if(e.key==='Escape'){$('#q').value='';render();$('#q').blur()}});
+addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==$('#q')){e.preventDefault();narrow.matches?document.body.classList.add('open'):(document.body.classList.remove('collapsed'),localStorage.collapsed='0');$('#q').focus()}if(e.key==='Escape'){$('#q').value='';render();$('#q').blur();closeOverlay()}
+  if(e.key==='b'&&document.activeElement!==$('#q')&&!e.ctrlKey&&!e.metaKey&&!e.altKey)toggleSidebar()});
 function connect(){
   const es=new EventSource('/api/events');
   es.onopen=()=>$('#dot').classList.add('on');
