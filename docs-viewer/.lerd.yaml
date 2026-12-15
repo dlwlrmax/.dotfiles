@@ -1,0 +1,7 @@
+domains:
+  - docs
+js_runtime: bun
+secured: true
+proxy:
+  command: bun server.ts
+  port: 4321
