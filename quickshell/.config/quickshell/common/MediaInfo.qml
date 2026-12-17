@@ -133,13 +133,22 @@ Singleton {
     // the bar widget uses `active` below to also stay visible while paused.
     readonly property var playing: (Mpris.players.values || []).find(p => p && p.isPlaying && p.trackTitle) ?? null
 
-    // Bar widget source: keep showing while paused. First playing player with a
-    // titled track, else first paused one. Browsers are excluded from the paused
-    // fallback: they keep a paused MPRIS player on the last watched tab forever.
-    readonly property var active: playing
-        ?? (Mpris.players.values || []).find(p => p
+    // Bar widget source: keep showing while paused, via the sticky player below.
+    // Sticky: last player that was actually playing. When everything pauses we
+    // keep showing it — even a browser (pause your own Zen tab = still shown),
+    // while idle browser tabs never qualify because they never played.
+    property var _sticky: null
+    onPlayingChanged: if (playing) _sticky = playing
+
+    function _pausedFallback() {
+        if (_sticky && _sticky.playbackState === MprisPlaybackState.Paused
+            && (Mpris.players.values || []).some(p => p === _sticky))
+            return _sticky
+        return (Mpris.players.values || []).find(p => p
             && p.playbackState === MprisPlaybackState.Paused
             && p.trackTitle && !isBrowser(p)) ?? null
+    }
+    readonly property var active: playing ?? _pausedFallback()
     readonly property string _nowKey: playing ? playing.trackTitle + "\u0000" + (playing.trackArtist || "") : ""
     property string _lastKey: ""
     property bool _armed: false
