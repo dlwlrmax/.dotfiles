@@ -201,7 +201,7 @@
     },
     "cheap": {
       "orchestrator": {
-        "model": "opencode-go/glm-5.3",
+        "model": "opencode-go/deepseek-v4.1-flash",
         "variant": "high",
         "skills": [
           "*"
