@@ -10,8 +10,6 @@ import qs.common
 Item {
     id: weatherData
     property Theme theme: ThemeStore
-    // Poll period; DataProviders slows it down while gaming.
-    property int statPollMs: 2000
     // Full document from weather-detail.sh (see there); null until the first fetch.
     property var data: null
     property bool ok: false

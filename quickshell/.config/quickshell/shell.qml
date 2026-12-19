@@ -81,6 +81,76 @@ ShellRoot {
         "power", "battery", "net", "kde", "launcher", "clipboard", "tray", "settings", "sync", "backup",
         "wallpaper", "browserPick"]
 
+    readonly property var panelPlacements: ({
+        notif: "widget", mpris: "widget", volume: "widget", weather: "widget", todo: "widget",
+        calendar: "widget", sysUsage: "widget", net: "widget", kde: "widget", battery: "widget",
+        wallpaper: "center", settings: "widget", sync: "widget", backup: "widget", tray: "widget",
+        power: "center", launcher: "center", clipboard: "center", browserPick: "center"
+    })
+
+    // Panel components live once at root; each screen has a single lazy PanelHost
+    // that swaps in the open panel's component instead of 19 closed-panel windows.
+    property Component panelNotif: Component {
+        NotificationPanel {
+            anchors.fill: parent
+            dataSource: dp.notifData
+            notifTimes: dp.notifData.notifTimes
+            onClose: Panels.close()
+        }
+    }
+    property Component panelMpris: Component { MprisPanel { anchors.fill: parent; onClose: Panels.close() } }
+    property Component panelVolume: Component { VolumePanel { anchors.fill: parent; onClose: Panels.close() } }
+    property Component panelWeather: Component {
+        WeatherPanel { anchors.fill: parent; dataSource: dp.weatherData; onClose: Panels.close() }
+    }
+    property Component panelTodo: Component {
+        TodoPanel { anchors.fill: parent; dataSource: dp.todoData; larkSource: dp.larkData; onClose: Panels.close() }
+    }
+    property Component panelCalendar: Component {
+        CalendarPanel { anchors.fill: parent; markedKeys: dp.todoData.markedKeys; onClose: Panels.close() }
+    }
+    property Component panelSysUsage: Component {
+        SysUsagePanel { anchors.fill: parent; dataSource: dp.cpuData; onClose: Panels.close() }
+    }
+    property Component panelNet: Component {
+        NetPanel { anchors.fill: parent; dataSource: dp.netData; onClose: Panels.close() }
+    }
+    property Component panelKde: Component {
+        KDEConnectPanel { anchors.fill: parent; dataSource: dp.kdeData; onClose: Panels.close() }
+    }
+    property Component panelBattery: Component {
+        BatteryPanel { anchors.fill: parent; dataSource: dp.batteryData; onClose: Panels.close() }
+    }
+    property Component panelWallpaper: Component {
+        WallpaperPanel { anchors.fill: parent; wp: dp.wallpaperData; onClose: Panels.close() }
+    }
+    property Component panelSettings: Component {
+        SettingsPanel {
+            anchors.fill: parent
+            health: dp.healthData
+            weather: dp.weatherData
+            volumeData: dp.volumeData
+            notifData: dp.notifData
+            wallpaper: dp.wallpaperData
+            onClose: Panels.close()
+        }
+    }
+    property Component panelSync: Component { SyncPanel { anchors.fill: parent; onClose: Panels.close() } }
+    property Component panelBackup: Component { BackupPanel { anchors.fill: parent; onClose: Panels.close() } }
+    property Component panelTray: Component { TrayOverflowPanel { anchors.fill: parent; onClose: Panels.close() } }
+    property Component panelPower: Component { PowerMenuPanel { anchors.fill: parent; onClose: Panels.close() } }
+    property Component panelLauncher: Component { LauncherPanel { anchors.fill: parent; onClose: Panels.close() } }
+    property Component panelClipboard: Component { ClipboardPanel { anchors.fill: parent; onClose: Panels.close() } }
+    property Component panelBrowserPick: Component { BrowserPickPanel { anchors.fill: parent; onClose: Panels.close() } }
+
+    readonly property var panelComponents: ({
+        notif: panelNotif, mpris: panelMpris, volume: panelVolume, weather: panelWeather,
+        todo: panelTodo, calendar: panelCalendar, sysUsage: panelSysUsage, net: panelNet,
+        kde: panelKde, battery: panelBattery, wallpaper: panelWallpaper, settings: panelSettings,
+        sync: panelSync, backup: panelBackup, tray: panelTray, power: panelPower,
+        launcher: panelLauncher, clipboard: panelClipboard, browserPick: panelBrowserPick
+    })
+
     // qs ipc call panel toggle <name>   (names: qs ipc call panel list)
     IpcHandler {
         target: "panel"
@@ -201,6 +271,27 @@ ShellRoot {
             id: screenScope
             property var screenData: modelData
             property Theme theme: ThemeStore
+            // Two reusable hosts per screen: a panel switch loads the incoming
+            // panel into the idle slot, leaving the outgoing host's name intact
+            // so it sees active=false, runs its cleanup, and fades out normally.
+            property string panelA: ""
+            property string panelB: ""
+            property bool currentIsA: true
+
+            function syncPanelName() {
+                if (Panels.openName === "" || Panels.screenName !== screenScope.screenData.name) return
+                var curName = screenScope.currentIsA ? screenScope.panelA : screenScope.panelB
+                if (Panels.openName === curName) return
+                screenScope.currentIsA = !screenScope.currentIsA
+                if (screenScope.currentIsA) screenScope.panelA = Panels.openName
+                else screenScope.panelB = Panels.openName
+            }
+            Component.onCompleted: syncPanelName()
+            Connections {
+                target: Panels
+                function onOpenNameChanged() { screenScope.syncPanelName() }
+                function onScreenNameChanged() { screenScope.syncPanelName() }
+            }
 
             PanelWindow {
                 screen: screenScope.screenData
@@ -248,6 +339,7 @@ ShellRoot {
                 anchors.top: true
                 color: "transparent"
                 exclusionMode: ExclusionMode.Ignore
+                visible: notifPopupItem.hasCards
                 implicitWidth: notifPopupItem.maxWidth + 40
                 implicitHeight: notifPopupItem.implicitHeight > 0 ? notifPopupItem.implicitHeight + 60 : 0
                 WlrLayershell.layer: WlrLayer.Overlay
@@ -342,228 +434,19 @@ ShellRoot {
             }
 
             // ── popup panels (open state: Panels singleton) ──
-
+            // Two lazy hosts per screen; the incoming panel uses the idle slot so
+            // the previous panel deactivates and fades independently.
             PanelHost {
-                id: hNotif
                 targetScreen: screenScope.screenData
-                name: "notif"; placement: "widget"
-                panel: Component {
-                    NotificationPanel {
-                        anchors.fill: parent
-                        dataSource: dp.notifData
-                        notifTimes: dp.notifData.notifTimes
-                        onClose: Panels.close()
-                    }
-                }
+                name: screenScope.panelA
+                placement: shell.panelPlacements[screenScope.panelA] || "widget"
+                panel: shell.panelComponents[screenScope.panelA] || null
             }
-
             PanelHost {
-                id: hMpris
                 targetScreen: screenScope.screenData
-                name: "mpris"; placement: "widget"
-                panel: Component {
-                    MprisPanel { anchors.fill: parent; onClose: Panels.close() }
-                }
-            }
-
-            PanelHost {
-                id: hVolume
-                targetScreen: screenScope.screenData
-                name: "volume"; placement: "widget"
-                panel: Component {
-                    VolumePanel { anchors.fill: parent; onClose: Panels.close() }
-                }
-            }
-
-            PanelHost {
-                id: hWeather
-                targetScreen: screenScope.screenData
-                name: "weather"; placement: "widget"
-                panel: Component {
-                    WeatherPanel {
-                        anchors.fill: parent
-                        dataSource: dp.weatherData
-                        onClose: Panels.close()
-                    }
-                }
-            }
-
-            PanelHost {
-                id: hTodo
-                targetScreen: screenScope.screenData
-                name: "todo"; placement: "widget"
-                panel: Component {
-                    TodoPanel {
-                        anchors.fill: parent
-                        dataSource: dp.todoData
-                        larkSource: dp.larkData
-                        onClose: Panels.close()
-                    }
-                }
-            }
-
-            PanelHost {
-                id: hCalendar
-                targetScreen: screenScope.screenData
-                name: "calendar"; placement: "widget"
-                panel: Component {
-                    CalendarPanel {
-                        anchors.fill: parent
-                        markedKeys: dp.todoData.markedKeys
-                        onClose: Panels.close()
-                    }
-                }
-            }
-
-            PanelHost {
-                id: hSys
-                targetScreen: screenScope.screenData
-                name: "sysUsage"; placement: "widget"
-                panel: Component {
-                    SysUsagePanel {
-                        anchors.fill: parent
-                        dataSource: dp.cpuData
-                        onClose: Panels.close()
-                    }
-                }
-            }
-
-            PanelHost {
-                id: hNet
-                targetScreen: screenScope.screenData
-                name: "net"; placement: "widget"
-                panel: Component {
-                    NetPanel {
-                        anchors.fill: parent
-                        dataSource: dp.netData
-                        onClose: Panels.close()
-                    }
-                }
-            }
-
-            PanelHost {
-                id: hKde
-                targetScreen: screenScope.screenData
-                name: "kde"; placement: "widget"
-                panel: Component {
-                    KDEConnectPanel {
-                        anchors.fill: parent
-                        dataSource: dp.kdeData
-                        onClose: Panels.close()
-                    }
-                }
-            }
-
-            PanelHost {
-                id: hBattery
-                targetScreen: screenScope.screenData
-                name: "battery"; placement: "widget"
-                panel: Component {
-                    BatteryPanel {
-                        anchors.fill: parent
-                        dataSource: dp.batteryData
-                        onClose: Panels.close()
-                    }
-                }
-            }
-
-            PanelHost {
-                id: hWallpaper
-                targetScreen: screenScope.screenData
-                name: "wallpaper"; placement: "center"
-                panel: Component {
-                    WallpaperPanel {
-                        anchors.fill: parent
-                        wp: dp.wallpaperData
-                        onClose: Panels.close()
-                    }
-                }
-            }
-
-            PanelHost {
-                id: hSettings
-                targetScreen: screenScope.screenData
-                name: "settings"; placement: "widget"
-                panel: Component {
-                    SettingsPanel {
-                        anchors.fill: parent
-                        health: dp.healthData
-                        weather: dp.weatherData
-                        volumeData: dp.volumeData
-                        notifData: dp.notifData
-                        wallpaper: dp.wallpaperData
-                        onClose: Panels.close()
-                    }
-                }
-            }
-
-            PanelHost {
-                id: hSync
-                targetScreen: screenScope.screenData
-                name: "sync"; placement: "widget"
-                panel: Component {
-                    SyncPanel {
-                        anchors.fill: parent
-                        onClose: Panels.close()
-                    }
-                }
-            }
-
-            PanelHost {
-                id: hBackup
-                targetScreen: screenScope.screenData
-                name: "backup"; placement: "widget"
-                panel: Component {
-                    BackupPanel {
-                        anchors.fill: parent
-                        onClose: Panels.close()
-                    }
-                }
-            }
-
-            PanelHost {
-                id: hTray
-                targetScreen: screenScope.screenData
-                name: "tray"; placement: "widget"
-                panel: Component {
-                    TrayOverflowPanel { anchors.fill: parent; onClose: Panels.close() }
-                }
-            }
-
-            PanelHost {
-                id: hPower
-                targetScreen: screenScope.screenData
-                name: "power"; placement: "center"
-                panel: Component {
-                    PowerMenuPanel { anchors.fill: parent; onClose: Panels.close() }
-                }
-            }
-
-            PanelHost {
-                id: hLauncher
-                targetScreen: screenScope.screenData
-                name: "launcher"; placement: "center"
-                panel: Component {
-                    LauncherPanel { anchors.fill: parent; onClose: Panels.close() }
-                }
-            }
-
-            PanelHost {
-                id: hClipboard
-                targetScreen: screenScope.screenData
-                name: "clipboard"; placement: "center"
-                panel: Component {
-                    ClipboardPanel { anchors.fill: parent; onClose: Panels.close() }
-                }
-            }
-
-            PanelHost {
-                id: hBrowserPick
-                targetScreen: screenScope.screenData
-                name: "browserPick"; placement: "center"
-                panel: Component {
-                    BrowserPickPanel { anchors.fill: parent; onClose: Panels.close() }
-                }
+                name: screenScope.panelB
+                placement: shell.panelPlacements[screenScope.panelB] || "widget"
+                panel: shell.panelComponents[screenScope.panelB] || null
             }
         }
     }

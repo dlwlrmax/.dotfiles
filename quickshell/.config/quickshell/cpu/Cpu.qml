@@ -10,6 +10,8 @@ Item {
     id: root
     property Theme theme: ThemeStore
     property var dataSource: null
+    // Compact: icon + CPU% only; sparkline/mini-meters stay in the tooltip/panel.
+    property bool compact: false
     property int cpuUsage: dataSource ? dataSource.cpuUsage : 0
     property int ramUsage: dataSource ? dataSource.ramUsage : 0
     property int swapUsage: dataSource ? dataSource.swapUsage : 0
@@ -52,6 +54,7 @@ Item {
             }
 
             Sparkline {
+                visible: !root.compact
                 values: root.dataSource ? root.dataSource.cpuHistory : []
                 tick: root.dataSource ? root.dataSource.historyTick : 0
                 slots: root.dataSource ? root.dataSource.maxHistory : 30
@@ -63,6 +66,7 @@ Item {
         }
 
         RowLayout {
+            visible: !root.compact
             spacing: 4
             Layout.alignment: Qt.AlignVCenter
 

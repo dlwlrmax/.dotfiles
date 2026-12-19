@@ -10,8 +10,6 @@ import qs.common
 Item {
     id: kdeData
     property Theme theme: ThemeStore
-    // Poll period; DataProviders slows it down while gaming.
-    property int statPollMs: 2000
     property var devices: []
     property var device: devices.length > 0 ? devices[0] : null
     property bool anyConnected: false

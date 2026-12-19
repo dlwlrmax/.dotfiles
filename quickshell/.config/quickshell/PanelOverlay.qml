@@ -31,6 +31,28 @@ PanelWindow {
     // Item that gets key events first (set by PanelHost to the loaded panel).
     property Item keyTarget: null
 
+    // Wrapper anchoring depends on position, which changes when two panels with
+    // different placements share a reusable host (e.g. a widget panel -> centered
+    // launcher). Reconfigure anchors whenever position changes.
+    function syncWrapperAnchors() {
+        wrapper.anchors.centerIn = undefined
+        wrapper.anchors.right = undefined
+        wrapper.anchors.top = wrapper.parent.top
+        switch (root.position) {
+            case PanelOverlay.Position.TopRight:
+                wrapper.anchors.right = wrapper.parent.right
+                break
+            case PanelOverlay.Position.TopCenter:
+                break
+            case PanelOverlay.Position.Center:
+                wrapper.anchors.top = undefined
+                wrapper.anchors.centerIn = wrapper.parent
+                break
+        }
+    }
+    onPositionChanged: syncWrapperAnchors()
+    Component.onCompleted: syncWrapperAnchors()
+
     anchors.top: true
     anchors.left: true
     anchors.right: true
@@ -129,19 +151,6 @@ PanelWindow {
             property: "x"
             value: root.placedX
             when: root.position === PanelOverlay.Position.TopCenter
-        }
-
-        Component.onCompleted: {
-            switch (root.position) {
-                case PanelOverlay.Position.TopRight:
-                    wrapper.anchors.right = parent.right
-                    break
-                case PanelOverlay.Position.TopCenter:
-                    break
-                case PanelOverlay.Position.Center:
-                    wrapper.anchors.centerIn = parent
-                    break
-            }
         }
 
         transform: Translate { id: panelTranslate; y: -20 }

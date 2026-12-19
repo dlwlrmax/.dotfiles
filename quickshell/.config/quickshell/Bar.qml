@@ -37,11 +37,30 @@ Item {
     property var healthDataSource: null
     // CPU/RAM/net stats only on the primary screen; secondary bars stay quiet.
     property bool showStats: true
+    // Narrow screens (portrait 1080, 1280-1366 laptops): move tray left of the
+    // clock and trim the media/CPU widgets so nothing clips off the right edge.
+    readonly property bool compact: width < 1400
 
     // Window-space x of an item's centre (bars span the full screen width),
     // used to anchor panels under the widget that opened them.
     function centerOf(item) {
         return item.mapToItem(null, item.width / 2, 0).x
+    }
+
+    // One tray capsule, loaded either on the right (wide bars) or left of the
+    // clock (compact bars); only one instance is active at a time.
+    property Component trayCapsule: Component {
+        Capsule {
+            theme: bar.theme
+            visible: Prefs.show("tray")
+
+            SystemTray {
+                id: trayWidget
+                Layout.alignment: Qt.AlignVCenter
+                theme: bar.theme
+                onToggleOverflow: bar.togglePanel("tray", bar.centerOf(trayWidget))
+            }
+        }
     }
 
     Rectangle {
@@ -65,7 +84,24 @@ Item {
 
             WindowTitle {
                 Layout.alignment: Qt.AlignVCenter
-                Layout.maximumWidth: Math.max(0, (bar.width / 2) - 150 - workspaces.width)
+                Layout.maximumWidth: {
+                    if (!bar.compact) return Math.max(0, (bar.width / 2) - 150 - workspaces.width)
+                    var trayReserve = Prefs.show("tray")
+                        ? (trayLeft.item ? trayLeft.item.implicitWidth : 0) + leftSection.spacing * 2
+                        : leftSection.spacing
+                    return Math.max(0, bar.width / 2 - centerClock.width / 2 - 24
+                                       - workspaces.width - trayReserve)
+                }
+            }
+
+            Loader {
+                id: trayLeft
+                active: bar.compact
+                visible: active && Prefs.show("tray")
+                sourceComponent: bar.trayCapsule
+                Layout.alignment: Qt.AlignVCenter
+                Layout.preferredWidth: item ? item.implicitWidth : 0
+                Layout.preferredHeight: item ? item.implicitHeight : 0
             }
         }
 
@@ -101,6 +137,7 @@ Item {
             Mpris {
                 id: mpris
                 theme: bar.theme
+                compact: bar.compact
                 Layout.alignment: Qt.AlignVCenter
                 Layout.fillWidth: true
                 Layout.minimumWidth: 60
@@ -115,6 +152,7 @@ Item {
 
                 Cpu {
                     theme: bar.theme
+                    compact: bar.compact
                     Layout.alignment: Qt.AlignVCenter
                     dataSource: bar.cpuDataSource
                     onTogglePanel: bar.togglePanel("sysUsage", bar.centerOf(this))
@@ -227,17 +265,15 @@ Item {
                 }
             }
 
-            // ── tray ──
-            Capsule {
-                theme: bar.theme
-                visible: Prefs.show("tray")
-
-                SystemTray {
-                    id: trayWidget
-                    Layout.alignment: Qt.AlignVCenter
-                    theme: bar.theme
-                    onToggleOverflow: bar.togglePanel("tray", bar.centerOf(trayWidget))
-                }
+            // ── tray (wide bar; compact bars draw it left of the clock) ──
+            Loader {
+                id: trayRight
+                active: !bar.compact
+                visible: active && Prefs.show("tray")
+                sourceComponent: bar.trayCapsule
+                Layout.alignment: Qt.AlignVCenter
+                Layout.preferredWidth: item ? item.implicitWidth : 0
+                Layout.preferredHeight: item ? item.implicitHeight : 0
             }
         }
     }

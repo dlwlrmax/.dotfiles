@@ -22,18 +22,36 @@ Item {
     implicitWidth: maxWidth
     implicitHeight: popupColumn.implicitHeight
     width: maxWidth
+    // PanelWindow visibility must not depend on implicitHeight: a hidden window
+    // does not run layout polish, so ColumnLayout never grows to reveal it.
+    readonly property bool hasCards: notificationModel.count > 0
 
     clip: false
 
     // Track live cards by app key so cross-screen dismiss still reaches group.
     property var cards: ({})
 
-    // Model stores only detached plain data. Live Quickshell Notification
-    // QObjects must never be parked in ListModel roles: converting them back
-    // through fromQVariantMap after the QObject is destroyed crashes the
-    // QV4 engine (SIGSEGV inside QV4::fromQVariantMap).
+    // Model order stores only the group-key string; group data lives in the map
+    // below. Keeping nested data out of ListModel roles avoids role-type
+    // mutation warnings and keeps delegates alive across message updates.
+    readonly property var emptyGroup: ({ key: "", appKey: "", appName: "Unknown",
+                                         count: 0, messages: [], latest: null })
+    property var groupMap: ({})
     ListModel {
         id: notificationModel
+    }
+
+    function setGroup(key, group) {
+        var m = Object.assign({}, root.groupMap)
+        m[key] = group
+        root.groupMap = m
+    }
+
+    function deleteGroup(key) {
+        if (!(key in root.groupMap)) return
+        var m = Object.assign({}, root.groupMap)
+        delete m[key]
+        root.groupMap = m
     }
 
     // Snapshot the scalar fields we render. Everything is a plain JS value so
@@ -54,9 +72,7 @@ Item {
         }
     }
 
-    // Always emit the same role shape: object keys fixed, messages always an
-    // array of plain objects. Prevents "role of different type [List ->
-    // VariantMap]" and keeps Repeater delegate bindings stable.
+    // Fixed group shape: keys fixed, messages always an array of plain objects.
     function makeGroup(key, messages) {
         return {
             key: key,
@@ -78,7 +94,7 @@ Item {
             model: notificationModel
 
             delegate: NotificationPopupCard {
-                required property var group
+                required property string k
                 required property int index
 
                 Layout.fillWidth: true
@@ -87,7 +103,7 @@ Item {
                 Layout.maximumWidth: root.maxWidth
                 width: root.maxWidth
                 visible: index < root.maxVisible
-                groupData: group
+                groupData: root.groupMap[k] || root.emptyGroup
                 notifTimes: root.notifTimes
                 theme: root.theme
 
@@ -96,18 +112,18 @@ Item {
                     SpringAnimation { spring: root.theme.springMove; damping: root.theme.dampingStack; epsilon: root.theme.epsilonMove }
                 }
 
-                Component.onCompleted: root.cards[group.key] = this
+                Component.onCompleted: root.cards[k] = this
                 Component.onDestruction: {
-                    if (root.cards[group.key] === this)
-                        delete root.cards[group.key]
+                    if (root.cards[k] === this)
+                        delete root.cards[k]
                 }
 
                 // Delegate lifetime is driven solely by model removal. The card
                 // fades, then asks for its row to go; Qt.callLater keeps the
                 // model write out of the animation/signal emission stack.
-                onDismissed: Qt.callLater(function() { root.removeGroup(group.key) })
+                onDismissed: Qt.callLater(function() { root.removeGroup(k) })
                 onDismissRequested: {
-                    root.dismissGroup(group.key)
+                    root.dismissGroup(k)
                 }
                 replyHandler: function(notifId, text) {
                     return !!(root.dataSource && root.dataSource.sendReply
@@ -165,12 +181,13 @@ Item {
     function cardForNotification(notifId) {
         for (var i = 0; i < notificationModel.count; ++i) {
             var row = notificationModel.get(i)
-            var group = row ? row.group : null
+            var key = row ? row.k : ""
+            var group = root.groupMap[key]
             if (!group || !group.messages) continue
             for (var j = 0; j < group.messages.length; ++j) {
                 var message = group.messages[j]
                 if (message && message.id === notifId)
-                    return root.cards[group.key] || null
+                    return root.cards[key] || null
             }
         }
         return null
@@ -183,14 +200,15 @@ Item {
         if (root.quiet && notif.urgency !== NotificationUrgency.Critical) return
         for (var i = 0; i < notificationModel.count; ++i) {
             var row = notificationModel.get(i)
-            var group = row ? row.group : null
+            var key = row ? row.k : ""
+            var group = root.groupMap[key]
             if (!group || !group.messages) continue
             var rest = group.messages.filter(function(m) { return m && m.id !== notif.id })
             if (rest.length === group.messages.length) continue
             // Card already on its way out: show the update on a fresh card.
-            if (root.isLeaving(group.key)) break
+            if (root.isLeaving(key)) break
             var messages = [root.snapshotNotif(notif)].concat(rest)
-            notificationModel.setProperty(i, "group", root.makeGroup(group.key, messages))
+            root.setGroup(key, root.makeGroup(key, messages))
             notificationModel.move(i, 0, 1)
             return
         }
@@ -207,18 +225,19 @@ Item {
         // Join only the newest card: another app in between starts a new card.
         if (notificationModel.count > 0) {
             var top = notificationModel.get(0)
-            var existing = top ? top.group : null
-            if (existing && existing.appKey === appKey && !root.isLeaving(existing.key)) {
+            var topKey = top ? top.k : ""
+            var existing = root.groupMap[topKey]
+            if (existing && existing.appKey === appKey && !root.isLeaving(topKey)) {
                 var messages = (existing.messages || []).slice()
                 messages.unshift(snapshot)
-                notificationModel.setProperty(0, "group", root.makeGroup(existing.key, messages))
+                root.setGroup(topKey, root.makeGroup(topKey, messages))
                 return
             }
         }
 
-        notificationModel.insert(0, {
-            group: root.makeGroup(appKey + "#" + (root._groupSeq++), [snapshot])
-        })
+        var newKey = appKey + "#" + (root._groupSeq++)
+        root.setGroup(newKey, root.makeGroup(newKey, [snapshot]))
+        notificationModel.insert(0, { k: newKey })
     }
 
     function dismissGroup(key) {
@@ -232,21 +251,17 @@ Item {
     }
 
     function groupForKey(key) {
-        for (var i = 0; i < notificationModel.count; ++i) {
-            var row = notificationModel.get(i)
-            if (row && row.group && row.group.key === key)
-                return row.group
-        }
-        return null
+        return root.groupMap[key] || null
     }
 
     function removeGroup(key) {
         for (var i = 0; i < notificationModel.count; ++i) {
             var row = notificationModel.get(i)
-            if (row && row.group && row.group.key === key) {
+            if (row && row.k === key) {
                 notificationModel.remove(i)
-                return
+                break
             }
         }
+        root.deleteGroup(key)
     }
 }

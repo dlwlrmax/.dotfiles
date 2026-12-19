@@ -10,6 +10,8 @@ Item {
     // First player playing a titled track, else first paused non-browser one.
     readonly property var currentPlayer: MediaInfo.active
     property real maxWidth: 200
+    // Narrow bars drop the percentage label so the track title stays readable.
+    property bool compact: false
     signal togglePanel(int centerX)
 
     // Hard containment: layout squeeze must never paint over neighbors.
@@ -45,7 +47,7 @@ Item {
             readonly property var p: root.currentPlayer
             readonly property real len: MediaInfo.trackLength(p)
             readonly property bool shown: MediaInfo.hasPosition(p) && len > 1
-            visible: shown
+            visible: shown && !root.compact
             text: shown ?"(" + Math.min(100, Math.floor(p.position / len * 100)) + "%)" : ""
             color: root.theme.subtext0
             font.pixelSize: root.theme.fontSize - 2

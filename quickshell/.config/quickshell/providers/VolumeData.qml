@@ -10,8 +10,6 @@ import qs.common
 Item {
     id: volumeData
     property Theme theme: ThemeStore
-    // Poll period; DataProviders slows it down while gaming.
-    property int statPollMs: 2000
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property int volumeLevel: sink && sink.audio ? Math.round(sink.audio.volume * 100) : 0
     readonly property bool muted: sink && sink.audio ? sink.audio.muted : false
