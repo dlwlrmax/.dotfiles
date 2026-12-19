@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.common
 import "Group.js" as Grp
+import "Otp.js" as Otp
 
 Rectangle {
     id: root
@@ -26,6 +27,8 @@ Rectangle {
     // The whole run as one notification: every message, newest first.
     readonly property var view: groupData && groupData.messages && groupData.messages.length > 0
         ? Grp.mergedView(groupData.messages) : null
+    readonly property string otpCode: Otp.extractFromNotification(root.view)
+    property bool _otpCopied: false
 
     signal dismissed()
     signal dismissRequested()
@@ -291,6 +294,40 @@ Rectangle {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.bodyExpanded = !root.bodyExpanded
             }
+        }
+
+        // One-click copy for OTP / verification codes (auto-copied on arrival too).
+        Rectangle {
+            visible: root.otpCode !== ""
+            implicitWidth: otpLabel.implicitWidth + 16
+            implicitHeight: 24
+            radius: theme.radiusMd
+            color: otpHover.hovered || root._otpCopied ? theme.surface0 : theme.surface1
+
+            Text {
+                id: otpLabel
+                anchors.centerIn: parent
+                text: root._otpCopied ? "Code copied ✓" : "Copy code " + root.otpCode
+                color: theme.blue
+                font.pixelSize: theme.fontSizeMin
+                font.family: theme.font
+            }
+            MouseArea {
+                id: otpHover
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    Quickshell.execDetached(["wl-copy", "--", root.otpCode])
+                    root._otpCopied = true
+                    otpCopyTimer.restart()
+                }
+            }
+        }
+        Timer {
+            id: otpCopyTimer
+            interval: 1800
+            onTriggered: root._otpCopied = false
         }
 
         // Inline reply (apps that support it, e.g. chats relayed by KDE Connect).

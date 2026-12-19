@@ -4,6 +4,7 @@ import Quickshell
 import qs.common
 import "Highlight.js" as Hl
 import "Group.js" as Grp
+import "Otp.js" as Otp
 
 Rectangle {
     id: root
@@ -20,6 +21,8 @@ Rectangle {
     property string highlight: ""
     property var onDismissRequest: null
     property var onMarkRead: null
+    readonly property string otpCode: Otp.extractFromNotification(notifData)
+    property bool _otpCopied: false
 
     color: theme.panelColor
     radius: theme.radiusXl
@@ -217,6 +220,40 @@ Rectangle {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.bodyExpanded = !root.bodyExpanded
                 }
+            }
+
+            // One-click copy for OTP / verification codes.
+            Rectangle {
+                visible: root.otpCode !== ""
+                implicitWidth: otpLabel.implicitWidth + 16
+                implicitHeight: 24
+                radius: theme.radiusMd
+                color: otpHover.hovered || root._otpCopied ? theme.surface0 : theme.surface1
+
+                Text {
+                    id: otpLabel
+                    anchors.centerIn: parent
+                    text: root._otpCopied ? "Code copied ✓" : "Copy code " + root.otpCode
+                    color: theme.blue
+                    font.pixelSize: theme.fontSizeMin
+                    font.family: theme.font
+                }
+                MouseArea {
+                    id: otpHover
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        Quickshell.execDetached(["wl-copy", "--", root.otpCode])
+                        root._otpCopied = true
+                        otpCopyTimer.restart()
+                    }
+                }
+            }
+            Timer {
+                id: otpCopyTimer
+                interval: 1800
+                onTriggered: root._otpCopied = false
             }
 
             // Action buttons

@@ -262,6 +262,71 @@ test("formatDue", () => {
     assert.equal(T.formatDue(td({ due_key: 20261105 }), 0), "05/11 09:00")
 })
 
+// ── Otp (notification verification-code extraction) ──
+const O = load("notification/Otp.js", ["extract", "extractFromNotification", "extractNewLines"])
+
+console.log("Otp")
+test("Google G- prefix: copies digits only", () => {
+    assert.equal(O.extract("Google: G-123456 is your Google verification code."), "123456")
+})
+test("Facebook code before keyword", () => {
+    assert.equal(O.extract("Facebook: 654321 is your Facebook confirmation code. Don't share it."), "654321")
+})
+test("Vietnamese Zalo code with space", () => {
+    assert.equal(O.extract("Mã xác thực Zalo của bạn là 123 456"), "123456")
+})
+test("OTP keyword, explicit colon, 4 digits", () => {
+    assert.equal(O.extract("Mã OTP của bạn: 4821"), "4821")
+    assert.equal(O.extract("Your verification code is 4821."), "4821")
+})
+test("alphanumeric verification code", () => {
+    assert.equal(O.extract("Your login code is AB12CD"), "AB12CD")
+})
+test("closest candidate wins", () => {
+    assert.equal(O.extract("Order 2026 arrived. Your verification code is 654321"), "654321")
+})
+test("HTML entities and breaks are cleaned", () => {
+    assert.equal(O.extract("Mã xác thực<br/>&amp; mã đăng nhập: 789012"), "789012")
+})
+test("no keyword means no match", () => {
+    assert.equal(O.extract("Còn 9 ngày để tích lũy đến 270.000 xu, hạn 23/12/2026"), "")
+    assert.equal(O.extract("Incoming call from 0912345678"), "")
+})
+test("promo / order ids are not treated as codes", () => {
+    assert.equal(O.extract("Mã ưu đãi: APHSBC25"), "")
+    assert.equal(O.extract("Đơn DA-2026-0070 đã sẵn sàng"), "")
+    assert.equal(O.extract("Mã xác nhận đơn DA-2026-0070"), "")
+})
+test("keywords far from digits do not match", () => {
+    assert.equal(O.extract("Your verification code was requested on 18/12/2026 at 15:00. Check your phone."), "")
+})
+test("extractFromNotification joins summary and body", () => {
+    assert.equal(O.extractFromNotification({
+        appName: "KDE Connect", summary: "Messages",
+        body: "Zalo: Mã xác thực của bạn là 123456, không chia sẻ mã này."
+    }), "123456")
+    assert.equal(O.extractFromNotification({ summary: "Zalo", body: "Mẹ: ăn cơm chưa" }), "")
+    assert.equal(O.extractFromNotification(null), "")
+})
+
+test("common OTP phrasings", () => {
+    assert.equal(O.extract("Use 123456 to verify your phone number."), "123456")
+    assert.equal(O.extract("Enter code 123456 to verify."), "123456")
+    assert.equal(O.extract("123456 is your code."), "123456")
+    assert.equal(O.extract("Mã xác minh của bạn là 123456"), "123456")
+    assert.equal(O.extract("Mã truy cập: 123456"), "123456")
+})
+test("weak keyword does not select alphanumeric promo token", () => {
+    assert.equal(O.extract("Mã ưu đãi: APHSBC25, xác thực ngay!"), "")
+    assert.equal(O.extract("Mã xác thực: AB12CD"), "AB12CD")
+})
+test("extractNewLines ignores old cumulative lines", () => {
+    const old = "Alice: Mã xác thực của bạn là 123456"
+    assert.equal(O.extractNewLines({ summary: "Messages", body: old + "<br/>Bob: chào" }, old), "")
+    assert.equal(O.extractNewLines({ summary: "Messages", body: old + "<br/>Bob: Mã OTP của bạn là 654321" }, old), "654321")
+    assert.equal(O.extractNewLines({ summary: "Messages", body: old }, undefined), "123456")
+})
+
 // ── Group (notification chat ordering) ──
 const G = load("notification/Group.js", ["flips", "newestFirst"])
 const kde = body => ({ appName: "KDE Connect", desktopEntry: "org.kde.kdeconnect.daemon", summary: "Messenger", body })

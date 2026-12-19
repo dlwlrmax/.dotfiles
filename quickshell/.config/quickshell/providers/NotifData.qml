@@ -6,6 +6,8 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.Notifications
 import QtQuick
 import qs.common
+import "../notification/Otp.js" as Otp
+import "../notification/Group.js" as Grp
 
 Item {
     id: notifData
@@ -67,6 +69,10 @@ Item {
     property var pendingNotifs: []
     property int lastSoundTime: 0
     property int startupTime: Date.now()
+    // Auto-copy guard: same code relayed twice (same-id update, mirror) must
+    // not clobber the clipboard twice.
+    property string _lastOtpCode: ""
+    property double _lastOtpAt: 0
     signal newNotification(var notif)
     // A tracked notification was replaced in place (same id, new text).
     signal notificationUpdated(var notif)
@@ -285,14 +291,14 @@ Item {
             if (n && n._dbId !== undefined && n._dbId !== null
                 && (n.appName || "") === app && (n.summary || "") === sum
                 && (rel = relation(n.body, body)))
-                return { kind: rel, id: n._dbId }
+                return { kind: rel, id: n._dbId, body: n.body || "" }
         }
         var rows = history || []   // newest first
         for (var i = 0; i < rows.length; i++) {
             var r = rows[i]
             if (now - (r.timestamp || 0) >= 3600) break
             if (r.appName === app && r.summary === sum && (rel = relation(r.body, body)))
-                return { kind: rel, id: r.id }
+                return { kind: rel, id: r.id, body: r.body || "" }
         }
         return null
     }
@@ -306,6 +312,22 @@ Item {
                 break
             }
         }
+    }
+
+    // Verification code auto-copy: KDE Connect SMS / app relays carrying an
+    // OTP put the code on the Wayland clipboard. Other apps still get the
+    // copy button on their notification card, but never overwrite the clipboard.
+    // oldBody (when present) is the previous cumulative body; only new lines
+    // are considered so an old OTP cannot be re-copied on a later update.
+    function maybeCopyOtp(notif, oldBody) {
+        if (!Grp.isKde(notif)) return
+        var code = Otp.extractNewLines(notif, oldBody)
+        if (!code) return
+        var now = Date.now()
+        if (code === _lastOtpCode && now - _lastOtpAt < 60000) return
+        _lastOtpCode = code
+        _lastOtpAt = now
+        Quickshell.execDetached(["wl-copy", "--", code])
     }
 
     function handleNotification(notif) {
@@ -338,8 +360,10 @@ Item {
             notif.tracked = false   // phone re-sent the same text: no popup/sound/row
             return
         }
+        var oldBody = related && related.kind === "update" ? related.body : undefined
         if (related) replaceCumulative(related)
 
+        maybeCopyOtp(notif, oldBody)
         notif.tracked = true
         addNotifTime(notif)
         rememberMirror(notif)
@@ -370,21 +394,25 @@ Item {
     // same id (replaces_id). The server updates the live object in place and no
     // new notification signal fires, so popups/history would keep the old text.
     function watchReplacement(notif) {
-        var last = (notif.summary || "") + "\u0000" + (notif.body || "")
+        var lastSummary = notif.summary || ""
+        var lastBody = notif.body || ""
         // One function object per notif: Qt.callLater collapses summary+body
         // changes from the same replacement into a single update.
         var apply = function() {
             if (!notif.tracked) return
-            var now = (notif.summary || "") + "\u0000" + (notif.body || "")
-            if (now === last) return
-            last = now
-            handleReplaced(notif)
+            var nowSummary = notif.summary || ""
+            var nowBody = notif.body || ""
+            if (nowSummary === lastSummary && nowBody === lastBody) return
+            var prevBody = lastBody
+            lastSummary = nowSummary
+            lastBody = nowBody
+            handleReplaced(notif, prevBody)
         }
         notif.summaryChanged.connect(function() { Qt.callLater(apply) })
         notif.bodyChanged.connect(function() { Qt.callLater(apply) })
     }
 
-    function handleReplaced(notif) {
+    function handleReplaced(notif, oldBody) {
         // History: the old row is superseded; record the new text as a fresh row.
         if (notif._dbId !== undefined && notif._dbId !== null) Db.deleteHistoryRow(notif._dbId)
         addNotifTime(notif)
@@ -393,7 +421,9 @@ Item {
         // keep the history current, but no second chime/popup.
         var mirror = isMirror(notif)
         if (!mirror) rememberMirror(notif)
-        if (dnd || mirror) return
+        if (dnd) return
+        maybeCopyOtp(notif, oldBody)
+        if (mirror) return
         tryPlaySound()
         notificationUpdated(notif)
     }
