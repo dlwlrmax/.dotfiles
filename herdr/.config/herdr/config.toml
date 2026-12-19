@@ -86,7 +86,7 @@ command = "herdr-theme-picker.open"
 description = "theme picker"
 
 [ui.sidebar.agents]
-row_gap = 1
+row_gap = 0
 rows = [
   ["state_icon", "machine", "workspace", "tab"],
   ["agent", "state_text"],
@@ -103,7 +103,7 @@ opencode = [
 ]
 
 [ui.sidebar.spaces]
-row_gap = 1
+row_gap = 0
 rows = [
   ["state_icon", { token = "workspace", bold = true, rules = [
     { starts_with = "wip", fg = "#e0af68", ignore_case = true },
