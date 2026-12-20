@@ -344,7 +344,9 @@ ShellRoot {
                 implicitHeight: notifPopupItem.implicitHeight > 0 ? notifPopupItem.implicitHeight + 60 : 0
                 WlrLayershell.layer: WlrLayer.Overlay
                 WlrLayershell.namespace: "quickshell-notif-popup"
-                WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+                // None: Hyprland focuses layer surfaces on map / pointer-over whenever
+                // keyboard interactivity != None, stealing keyboard focus from the game.
+                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                 WlrLayershell.margins.top: theme.barHeight
 
                 NotificationPopup {

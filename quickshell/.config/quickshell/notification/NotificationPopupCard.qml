@@ -330,11 +330,11 @@ Rectangle {
             onTriggered: root._otpCopied = false
         }
 
-        // Inline reply (apps that support it, e.g. chats relayed by KDE Connect).
-        // Typing pauses auto-dismiss; Enter sends, Esc gives up.
+        // Inline reply disabled: toast layer runs with keyboardFocus None so it
+        // can never steal keyboard focus from a game. Reply from the app instead.
         TextField {
             id: replyField
-            visible: !!(root.latest && root.latest.hasReply)
+            visible: false
             Layout.fillWidth: true
             placeholderText: root.latest && root.latest.replyPlaceholder ? root.latest.replyPlaceholder : "Reply…"
             color: theme.text
