@@ -56,7 +56,7 @@ Item {
     property Component trayCapsule: Component {
         Capsule {
             theme: bar.theme
-            visible: Prefs.show("tray")
+            readonly property bool shown: Prefs.show("tray")
 
             SystemTray {
                 id: trayWidget
@@ -95,7 +95,7 @@ Item {
     property Component mprisComp: Component {
         Item {
             id: mprisWrap
-            visible: mprisWidget.currentPlayer !== null
+            readonly property bool shown: mprisWidget.currentPlayer !== null
             implicitWidth: mprisWidget.implicitWidth
             implicitHeight: mprisWidget.implicitHeight
             Layout.alignment: Qt.AlignVCenter
@@ -116,6 +116,7 @@ Item {
     property Component statsComp: Component {
         Capsule {
             theme: bar.theme
+            readonly property bool shown: true
 
             Cpu {
                 theme: bar.theme
@@ -143,7 +144,7 @@ Item {
         Capsule {
             theme: bar.theme
             spacing: 6
-            visible: weatherItem.visible
+            readonly property bool shown: true
 
             Weather {
                 id: weatherItem
@@ -159,7 +160,7 @@ Item {
         Capsule {
             theme: bar.theme
             spacing: 6
-            visible: todoItem.visible
+            readonly property bool shown: true
 
             Todo {
                 id: todoItem
@@ -175,7 +176,7 @@ Item {
         Capsule {
             theme: bar.theme
             spacing: 6
-            visible: volumeItem.visible
+            readonly property bool shown: true
 
             Volume {
                 id: volumeItem
@@ -191,7 +192,7 @@ Item {
         Capsule {
             theme: bar.theme
             spacing: 6
-            visible: kdeItem.visible
+            readonly property bool shown: true
 
             KDEConnect {
                 id: kdeItem
@@ -207,7 +208,7 @@ Item {
         Capsule {
             theme: bar.theme
             spacing: 6
-            visible: batteryItem.visible
+            readonly property bool shown: !!batteryItem.dev
 
             Battery {
                 id: batteryItem
@@ -222,7 +223,7 @@ Item {
         Capsule {
             theme: bar.theme
             spacing: 6
-            visible: idleItem.visible
+            readonly property bool shown: true
 
             IdleInhibitorWidget {
                 id: idleItem
@@ -237,7 +238,7 @@ Item {
         Capsule {
             theme: bar.theme
             spacing: 6
-            visible: controlsItem.visible
+            readonly property bool shown: true
 
             ControlsWidget {
                 id: controlsItem
@@ -367,11 +368,12 @@ Item {
                     required property string modelData
                     readonly property bool isMprisWidget: modelData === "mpris"
                     readonly property bool wanted: bar.shouldLoad(modelData)
+                    readonly property bool widgetShown: item ? item.shown : false
                     readonly property real contentWidth: item ? item.implicitWidth : 0
                     readonly property real contentHeight: item ? item.implicitHeight : 0
                     active: wanted
                     sourceComponent: wanted ? bar.componentFor(modelData) : null
-                    visible: active && (item === null || item.visible)
+                    visible: active && (item === null || widgetShown)
                     Layout.alignment: Qt.AlignVCenter
                     Layout.fillWidth: isMprisWidget
                     Layout.minimumWidth: isMprisWidget ? 60 : contentWidth

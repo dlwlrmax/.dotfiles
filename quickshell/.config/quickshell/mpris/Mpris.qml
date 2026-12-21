@@ -14,9 +14,9 @@ Item {
     property bool compact: false
     signal togglePanel(int centerX)
 
-    // Hard containment: layout squeeze must never paint over neighbors.
+    // Visibility is controlled by the bar Loader (via its `shown` property), not
+    // here: hiding a Loader parent must not clobber a child's visibility binding.
     clip: true
-    visible: currentPlayer !== null && Prefs.show("mpris")
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
     Layout.alignment: Qt.AlignVCenter

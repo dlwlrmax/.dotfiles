@@ -23,8 +23,8 @@ Item {
     }
 
     // Hard containment: layout squeeze must never paint over neighbors.
+    // Visibility is controlled by the bar Loader via `shown`.
     clip: true
-    visible: !!dev && Prefs.show("battery")
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
     Layout.alignment: Qt.AlignVCenter
