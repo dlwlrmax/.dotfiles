@@ -594,5 +594,35 @@ test("planSync: items without a title are skipped but remembered; seen list keep
     assert.deepEqual(p.seen.slice().sort(), ["e", "gone"])
 })
 
+// ── BarOrder ──
+const BO = load("common/BarOrder.js", ["defaults", "normalize", "isDefault", "move", "reorder"])
+const barItems = [{ key: "mpris" }, { key: "stats" }, { key: "weather" }, { key: "todo" }]
+
+console.log("BarOrder")
+test("empty or unknown orders resolve to the default widget list", () => {
+    assert.deepEqual(BO.normalize([], barItems), ["mpris", "stats", "weather", "todo"])
+    assert.deepEqual(BO.normalize(["weather", "ghost", "weather", "mpris"], barItems),
+                     ["weather", "mpris", "stats", "todo"])
+    assert.equal(BO.isDefault([], barItems), true)
+    assert.equal(BO.isDefault(["mpris", "stats", "weather", "todo"], barItems), true)
+    assert.equal(BO.isDefault(["stats", "mpris", "weather", "todo"], barItems), false)
+})
+test("move swaps one step and clamps at the ends", () => {
+    const order = ["mpris", "stats", "weather", "todo"]
+    assert.deepEqual(BO.move(order, "stats", -1), ["stats", "mpris", "weather", "todo"])
+    assert.deepEqual(BO.move(order, "weather", 1), ["mpris", "stats", "todo", "weather"])
+    assert.deepEqual(BO.move(order, "mpris", -1), order)
+    assert.deepEqual(BO.move(order, "todo", 1), order)
+    assert.deepEqual(BO.move(order, "missing", 1), order)
+    assert.deepEqual(order, ["mpris", "stats", "weather", "todo"])
+})
+test("reorder places a widget before or after the drop target", () => {
+    const order = ["mpris", "stats", "weather", "todo"]
+    assert.deepEqual(BO.reorder(order, "weather", "mpris", false), ["weather", "mpris", "stats", "todo"])
+    assert.deepEqual(BO.reorder(order, "mpris", "weather", true), ["stats", "weather", "mpris", "todo"])
+    assert.deepEqual(BO.reorder(order, "stats", "stats", true), order)
+    assert.deepEqual(BO.reorder(order, "gone", "stats", true), order)
+})
+
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)

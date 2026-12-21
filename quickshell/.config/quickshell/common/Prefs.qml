@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import "BarOrder.js" as BarOrder
 
 // User preferences edited in the Settings panel, persisted in the shell's cache
 // table. Bar items default to visible; only hidden ones are stored.
@@ -11,6 +12,8 @@ QtObject {
     // Bar items the user turned off: key -> true.
     // Keys: mpris, stats, weather, todo, volume, phone, battery, controls, idle, tray.
     property var hidden: ({})
+    // Left-to-right bar widget order. Empty = default order from barItems.
+    property var barOrder: []
     // CPU/RAM/net capsule on every bar instead of only the primary screen.
     property bool statsAllScreens: false
     // "catppuccin" (built-in palette) or "wallpaper" (generated from the wallpaper).
@@ -59,6 +62,42 @@ QtObject {
         save()
     }
 
+    function setAllShown(shown) {
+        var h = Object.assign({}, hidden)
+        for (var i = 0; i < barItems.length; i++) {
+            if (shown) delete h[barItems[i].key]
+            else h[barItems[i].key] = true
+        }
+        hidden = h
+        save()
+    }
+
+    function resolvedBarOrder() {
+        return BarOrder.normalize(barOrder, barItems)
+    }
+
+    function moveBarWidget(key, delta) {
+        var current = resolvedBarOrder()
+        var next = BarOrder.move(current, key, delta)
+        if (next.join("\u0000") === current.join("\u0000")) return
+        barOrder = next
+        save()
+    }
+
+    function setBarOrder(order) {
+        barOrder = BarOrder.normalize(order, barItems)
+        save()
+    }
+
+    function resetBarOrder() {
+        barOrder = []
+        save()
+    }
+
+    function isBarOrderDefault() {
+        return BarOrder.isDefault(barOrder, barItems)
+    }
+
     function setAccent(name) { accentName = name; save() }
     function setStatsAllScreens(v) { statsAllScreens = v; save() }
     function setAutoFollow(v) { autoFollow = v; save() }
@@ -87,6 +126,7 @@ QtObject {
                 var p = JSON.parse(row.json)
                 if (p.accentName && accentChoices.indexOf(p.accentName) >= 0) accentName = p.accentName
                 if (p.hidden) hidden = p.hidden
+                if (p.barOrder) barOrder = BarOrder.normalize(p.barOrder, barItems)
                 statsAllScreens = !!p.statsAllScreens
                 if (p.themeMode === "wallpaper") themeMode = "wallpaper"
                 autoFollow = p.autoFollow !== false
@@ -109,7 +149,8 @@ QtObject {
 
     function save() {
         if (!_loaded) return
-        Db.cachePut("prefs", JSON.stringify({ accentName: accentName, hidden: hidden, statsAllScreens: statsAllScreens,
+        Db.cachePut("prefs", JSON.stringify({ accentName: accentName, hidden: hidden, barOrder: barOrder,
+                                              statsAllScreens: statsAllScreens,
                                               themeMode: themeMode, autoFollow: autoFollow,
                                               hideHdmiOutput: hideHdmiOutput, wheelStep: wheelStep,
                                               syncApply: syncApply, syncCollect: syncCollect,

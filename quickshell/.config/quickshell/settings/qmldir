@@ -1,2 +1,9 @@
 module qs.settings
 SettingsPanel 1.0 SettingsPanel.qml
+SettingsSection 1.0 SettingsSection.qml
+ChoiceChip 1.0 ChoiceChip.qml
+ToggleSwitch 1.0 ToggleSwitch.qml
+GeneralTab 1.0 GeneralTab.qml
+DisplayTab 1.0 DisplayTab.qml
+BarTab 1.0 BarTab.qml
+SystemTab 1.0 SystemTab.qml

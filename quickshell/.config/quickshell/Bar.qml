@@ -25,7 +25,11 @@ Item {
     required property var monitor
     // name: Panels name; centerX: window-space x of the clicked widget (0 = unknown)
     signal togglePanel(string name, int centerX)
-    property alias weatherWidget: barWeather
+    property var weatherWidget: null
+    readonly property var orderedKeys: {
+        var _rev = Prefs.barOrder
+        return Prefs.resolvedBarOrder()
+    }
     property var kdeDataSource: null
     property var notifDataSource: null
     property var cpuDataSource: null
@@ -59,6 +63,227 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 theme: bar.theme
                 onToggleOverflow: bar.togglePanel("tray", bar.centerOf(trayWidget))
+            }
+        }
+    }
+
+    // Ordered right-side widgets. Every capsule is its own component so the
+    // Settings panel can reorder and hide them without touching bar layout.
+    function shouldLoad(key) {
+        var _hidden = Prefs.hidden
+        if (key === "stats") return bar.showStats
+        if (key === "tray") return !bar.compact && Prefs.show("tray")
+        return Prefs.show(key)
+    }
+
+    function componentFor(key) {
+        switch (key) {
+        case "mpris": return mprisComp
+        case "stats": return statsComp
+        case "weather": return weatherComp
+        case "todo": return todoComp
+        case "volume": return volumeComp
+        case "phone": return phoneComp
+        case "battery": return batteryComp
+        case "idle": return idleComp
+        case "controls": return controlsComp
+        case "tray": return trayCapsule
+        }
+        return null
+    }
+
+    property Component mprisComp: Component {
+        Item {
+            id: mprisWrap
+            visible: mprisWidget.currentPlayer !== null
+            implicitWidth: mprisWidget.implicitWidth
+            implicitHeight: mprisWidget.implicitHeight
+            Layout.alignment: Qt.AlignVCenter
+
+            Mpris {
+                id: mprisWidget
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                theme: bar.theme
+                compact: bar.compact
+                maxWidth: rightSection.mprisMaxWidth
+                onTogglePanel: centerX => bar.togglePanel("mpris", centerX)
+            }
+        }
+    }
+
+    property Component statsComp: Component {
+        Capsule {
+            theme: bar.theme
+
+            Cpu {
+                theme: bar.theme
+                compact: bar.compact
+                Layout.alignment: Qt.AlignVCenter
+                dataSource: bar.cpuDataSource
+                onTogglePanel: bar.togglePanel("sysUsage", bar.centerOf(this))
+            }
+
+            Separator {
+                theme: bar.theme
+                Layout.alignment: Qt.AlignVCenter
+            }
+
+            NetSpeed {
+                theme: bar.theme
+                Layout.alignment: Qt.AlignVCenter
+                dataSource: bar.netDataSource
+                onTogglePanel: bar.togglePanel("net", bar.centerOf(this))
+            }
+        }
+    }
+
+    property Component weatherComp: Component {
+        Capsule {
+            theme: bar.theme
+            spacing: 6
+            visible: weatherItem.visible
+
+            Weather {
+                id: weatherItem
+                theme: bar.theme
+                Layout.alignment: Qt.AlignVCenter
+                dataSource: bar.weatherDataSource
+                onTogglePanel: bar.togglePanel("weather", bar.centerOf(weatherItem))
+            }
+        }
+    }
+
+    property Component todoComp: Component {
+        Capsule {
+            theme: bar.theme
+            spacing: 6
+            visible: todoItem.visible
+
+            Todo {
+                id: todoItem
+                theme: bar.theme
+                Layout.alignment: Qt.AlignVCenter
+                dataSource: bar.todoDataSource
+                onTogglePanel: bar.togglePanel("todo", bar.centerOf(todoItem))
+            }
+        }
+    }
+
+    property Component volumeComp: Component {
+        Capsule {
+            theme: bar.theme
+            spacing: 6
+            visible: volumeItem.visible
+
+            Volume {
+                id: volumeItem
+                theme: bar.theme
+                Layout.alignment: Qt.AlignVCenter
+                dataSource: bar.volumeDataSource
+                onTogglePanel: bar.togglePanel("volume", bar.centerOf(volumeItem))
+            }
+        }
+    }
+
+    property Component phoneComp: Component {
+        Capsule {
+            theme: bar.theme
+            spacing: 6
+            visible: kdeItem.visible
+
+            KDEConnect {
+                id: kdeItem
+                theme: bar.theme
+                dataSource: bar.kdeDataSource
+                Layout.alignment: Qt.AlignVCenter
+                onTogglePanel: centerX => bar.togglePanel("kde", centerX)
+            }
+        }
+    }
+
+    property Component batteryComp: Component {
+        Capsule {
+            theme: bar.theme
+            spacing: 6
+            visible: batteryItem.visible
+
+            Battery {
+                id: batteryItem
+                theme: bar.theme
+                dataSource: bar.batteryDataSource
+                onTogglePanel: centerX => bar.togglePanel("battery", centerX)
+            }
+        }
+    }
+
+    property Component idleComp: Component {
+        Capsule {
+            theme: bar.theme
+            spacing: 6
+            visible: idleItem.visible
+
+            IdleInhibitorWidget {
+                id: idleItem
+                visible: Prefs.show("idle")
+                theme: bar.theme
+                Layout.alignment: Qt.AlignVCenter
+            }
+        }
+    }
+
+    property Component controlsComp: Component {
+        Capsule {
+            theme: bar.theme
+            spacing: 6
+            visible: controlsItem.visible
+
+            ControlsWidget {
+                id: controlsItem
+                visible: Prefs.show("controls")
+                issueCount: bar.healthDataSource ? bar.healthDataSource.count : 0
+                hasErrors: !!bar.healthDataSource && bar.healthDataSource.hasErrors
+                theme: bar.theme
+                onTogglePanel: bar.togglePanel("settings", bar.centerOf(controlsItem))
+            }
+        }
+    }
+
+    // Non-configurable status indicators stay grouped at the end of the row.
+    property Component utilityComp: Component {
+        Capsule {
+            theme: bar.theme
+            spacing: 6
+
+            Text {
+                id: gamingIndicator
+                visible: ShellState.gamingMonitor !== ""
+                text: "\uf11b"   // nf-fa-gamepad
+                color: bar.theme.peach
+                font.pixelSize: bar.theme.fontSize + 4
+                font.family: bar.theme.font
+                Layout.alignment: Qt.AlignVCenter
+
+                HoverHandler { id: gamingHover }
+
+                BarTooltip {
+                    target: gamingIndicator
+                    theme: bar.theme
+                    hovered: gamingHover.hovered
+                    ignoreQuiet: true
+                    text: "Gaming mode on"
+                          + (ShellState.gamingMonitor !== "*" ? " (" + ShellState.gamingMonitor + ")" : "")
+                          + "\nPopups hidden on the game's screen, except critical ones"
+                }
+            }
+
+            Notification {
+                id: barNotif
+                theme: bar.theme
+                dataSource: bar.notifDataSource
+                Layout.alignment: Qt.AlignVCenter
+                onTogglePanel: bar.togglePanel("notif", bar.centerOf(barNotif))
             }
         }
     }
@@ -119,161 +344,56 @@ Item {
             width: Math.min(implicitWidth, parent.width / 2 - centerClock.width / 2 - 32)
             spacing: 6
             clip: true
+
+            readonly property real availableWidth: parent.width / 2 - centerClock.width / 2 - 32
             property real mprisMaxWidth: {
                 let used = 0
-                let visible = 0
+                let shown = 0
                 for (let i = 0; i < children.length; i++) {
                     let c = children[i]
-                    if (c !== mpris && c.visible) {
-                        used += c.implicitWidth || 0
-                        visible++
-                    }
+                    if (!c || c.isMprisWidget || !c.visible) continue
+                    used += c.contentWidth || 0
+                    shown++
                 }
-                used += spacing * Math.max(0, visible - 1)
-                let available = parent.width / 2 - centerClock.width / 2 - 32
-                return Math.max(60, available - used - 24)
+                used += spacing * Math.max(0, shown - 1)
+                return Math.max(60, availableWidth - used - 24)
             }
 
-            Mpris {
-                id: mpris
-                theme: bar.theme
-                compact: bar.compact
-                Layout.alignment: Qt.AlignVCenter
-                Layout.fillWidth: true
-                Layout.minimumWidth: 60
-                maxWidth: rightSection.mprisMaxWidth
-                onTogglePanel: centerX => bar.togglePanel("mpris", centerX)
-            }
+            Repeater {
+                model: bar.orderedKeys
 
-            // ── system: CPU/GPU/RAM + network (primary screen only) ──
-            Capsule {
-                theme: bar.theme
-                visible: bar.showStats
-
-                Cpu {
-                    theme: bar.theme
-                    compact: bar.compact
+                Loader {
+                    id: widgetLoader
+                    required property string modelData
+                    readonly property bool isMprisWidget: modelData === "mpris"
+                    readonly property bool wanted: bar.shouldLoad(modelData)
+                    readonly property real contentWidth: item ? item.implicitWidth : 0
+                    readonly property real contentHeight: item ? item.implicitHeight : 0
+                    active: wanted
+                    sourceComponent: wanted ? bar.componentFor(modelData) : null
+                    visible: active && (item === null || item.visible)
                     Layout.alignment: Qt.AlignVCenter
-                    dataSource: bar.cpuDataSource
-                    onTogglePanel: bar.togglePanel("sysUsage", bar.centerOf(this))
-                }
-
-                Separator {
-                    theme: bar.theme
-                    Layout.alignment: Qt.AlignVCenter
-                }
-
-                NetSpeed {
-                    theme: bar.theme
-                    Layout.alignment: Qt.AlignVCenter
-                    dataSource: bar.netDataSource
-                    onTogglePanel: bar.togglePanel("net", bar.centerOf(this))
+                    Layout.fillWidth: isMprisWidget
+                    Layout.minimumWidth: isMprisWidget ? 60 : contentWidth
+                    Layout.preferredWidth: isMprisWidget
+                        ? Math.min(contentWidth, rightSection.mprisMaxWidth)
+                        : contentWidth
+                    Layout.maximumWidth: isMprisWidget ? rightSection.mprisMaxWidth : contentWidth
+                    Layout.preferredHeight: contentHeight
+                    onLoaded: if (modelData === "weather") bar.weatherWidget = item
+                    onItemChanged: if (modelData === "weather") bar.weatherWidget = item
                 }
             }
 
-            // ── status: weather, audio, phone, idle, gaming, notifications ──
-            Capsule {
-                theme: bar.theme
-                spacing: 6
-
-                Weather {
-                    id: barWeather
-                    visible: Prefs.show("weather")
-                    theme: bar.theme
-                    Layout.alignment: Qt.AlignVCenter
-                    dataSource: bar.weatherDataSource
-                    onTogglePanel: bar.togglePanel("weather", bar.centerOf(barWeather))
-                }
-
-                Todo {
-                    id: todoWidget
-                    visible: Prefs.show("todo")
-                    theme: bar.theme
-                    Layout.alignment: Qt.AlignVCenter
-                    dataSource: bar.todoDataSource
-                    onTogglePanel: bar.togglePanel("todo", bar.centerOf(todoWidget))
-                }
-
-                Volume {
-                    id: volumeWidget
-                    visible: Prefs.show("volume")
-                    theme: bar.theme
-                    Layout.alignment: Qt.AlignVCenter
-                    dataSource: bar.volumeDataSource
-                    onTogglePanel: bar.togglePanel("volume", bar.centerOf(volumeWidget))
-                }
-
-                KDEConnect {
-                    id: kdeWidget
-                    theme: bar.theme
-                    dataSource: bar.kdeDataSource
-                    Layout.alignment: Qt.AlignVCenter
-                    onTogglePanel: centerX => bar.togglePanel("kde", centerX)
-                }
-
-                Battery {
-                    id: batteryWidget
-                    theme: bar.theme
-                    dataSource: bar.batteryDataSource
-                    onTogglePanel: centerX => bar.togglePanel("battery", centerX)
-                }
-
-                IdleInhibitorWidget {
-                    visible: Prefs.show("idle")
-                    theme: bar.theme
-                    Layout.alignment: Qt.AlignVCenter
-                }
-
-                // Shown while the gaming profile is on, so missing popups aren't a mystery.
-                Text {
-                    id: gamingIndicator
-                    visible: ShellState.gamingMonitor !== ""
-                    text: "\uf11b"   // nf-fa-gamepad
-                    color: bar.theme.peach
-                    font.pixelSize: bar.theme.fontSize + 4
-                    font.family: bar.theme.font
-                    Layout.alignment: Qt.AlignVCenter
-
-                    HoverHandler { id: gamingHover }
-
-                    BarTooltip {
-                        target: gamingIndicator
-                        theme: bar.theme
-                        hovered: gamingHover.hovered
-                        ignoreQuiet: true
-                        text: "Gaming mode on"
-                              + (ShellState.gamingMonitor !== "*" ? " (" + ShellState.gamingMonitor + ")" : "")
-                              + "\nPopups hidden on the game's screen, except critical ones"
-                    }
-                }
-
-                Notification {
-                    id: barNotif
-                    theme: bar.theme
-                    dataSource: bar.notifDataSource
-                    Layout.alignment: Qt.AlignVCenter
-                    onTogglePanel: bar.togglePanel("notif", bar.centerOf(barNotif))
-                }
-
-                ControlsWidget {
-                    id: controlsWidget
-                    visible: Prefs.show("controls")
-                    issueCount: bar.healthDataSource ? bar.healthDataSource.count : 0
-                    hasErrors: !!bar.healthDataSource && bar.healthDataSource.hasErrors
-                    theme: bar.theme
-                    onTogglePanel: bar.togglePanel("settings", bar.centerOf(controlsWidget))
-                }
-            }
-
-            // ── tray (wide bar; compact bars draw it left of the clock) ──
             Loader {
-                id: trayRight
-                active: !bar.compact
-                visible: active && Prefs.show("tray")
-                sourceComponent: bar.trayCapsule
+                id: utilityLoader
+                active: true
+                readonly property real contentWidth: item ? item.implicitWidth : 0
+                readonly property real contentHeight: item ? item.implicitHeight : 0
+                sourceComponent: bar.utilityComp
                 Layout.alignment: Qt.AlignVCenter
-                Layout.preferredWidth: item ? item.implicitWidth : 0
-                Layout.preferredHeight: item ? item.implicitHeight : 0
+                Layout.preferredWidth: contentWidth
+                Layout.preferredHeight: contentHeight
             }
         }
     }

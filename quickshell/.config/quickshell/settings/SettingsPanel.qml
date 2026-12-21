@@ -3,531 +3,289 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import qs.common
-import qs.controls
 
-// Shell preferences and health. Everything here is persisted by Prefs (or the
-// weather provider for units) and applies immediately.
+// Settings — Style B "card dashboard": 940px panel, horizontal tabs in the
+// header, cards stacked in a scrollable content area. Keeps the panel contract
+// (theme, active, health/weather/volume/notif/wallpaper, close()) intact.
 Item {
     id: root
+
     property Theme theme: ThemeStore
     property bool active: false
-    property var health: null          // DataProviders.healthData
-    property var weather: null         // DataProviders.weatherData
-    property var volumeData: null      // DataProviders.volumeData (sound / mic tiles)
-    property var notifData: null       // DataProviders.notifData (do not disturb)
-    property var wallpaper: null       // DataProviders.wallpaperData (theme from wallpaper)
+    property var health: null
+    property var weather: null
+    property var volumeData: null
+    property var notifData: null
+    property var wallpaper: null
     signal close()
+
+    readonly property var tabDefs: [
+        { id: "display", label: "Display", glyph: "\uf108", desc: "Monitors, refresh rate, scaling, rotation and VRR." },
+        { id: "bar",     label: "Bar",     glyph: "\uf0c9", desc: "Choose what the bar shows and how it behaves." },
+        { id: "general", label: "General", glyph: "\uf013", desc: "Quick toggles, palette, wallpaper colour and accent." },
+        { id: "system",  label: "System",  glyph: "\uf085", desc: "Health checks, config sync, audio and units." }
+    ]
+    property int currentTab: 0
+    readonly property var activeTab: tabDefs[Math.max(0, Math.min(root.currentTab, tabDefs.length - 1))]
 
     readonly property real maxHeight: {
         var scr = root.QsWindow.window ? root.QsWindow.window.screen : null
-        return Math.min(760, scr ? scr.height - theme.barHeight - 24 : 760)
+        return Math.min(820, scr ? scr.height - theme.barHeight - 32 : 820)
     }
 
     clip: true
-    implicitWidth: theme.panelWidthM
-    implicitHeight: Math.min(maxHeight, content.implicitHeight + 2 * theme.panelMargin)
+    implicitWidth: {
+        var scr = root.QsWindow.window ? root.QsWindow.window.screen : null
+        return scr ? Math.min(940, scr.width - 32) : 940
+    }
+    implicitHeight: {
+        var content = pageLoader ? pageLoader.height : 0
+        return Math.min(maxHeight, Math.max(560, content + 110))
+    }
 
     onActiveChanged: {
-        if (active) { scroll.contentY = 0; if (health) health.checkDeps() }
+        if (active) {
+            if (health) health.checkDeps()
+        }
+    }
+    onCurrentTabChanged: page.contentY = 0
+
+    function componentFor(index) {
+        if (index === 0) return displayComp
+        if (index === 1) return barComp
+        if (index === 2) return generalComp
+        return systemComp
     }
 
     PanelBackground { anchors.fill: parent }
 
-    Flickable {
-        id: scroll
+    ColumnLayout {
         anchors.fill: parent
-        anchors.margins: theme.panelMargin
-        contentWidth: width
-        contentHeight: content.implicitHeight
-        boundsBehavior: Flickable.StopAtBounds
-        clip: true
-        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-        WheelScroll { flick: scroll }
+        spacing: 0
 
-        ColumnLayout {
-            id: content
-            width: scroll.width
-            spacing: 10
+        // ── header: brand · title/sub · horizontal tabs · close ──
+        Rectangle {
+            id: header
+            Layout.fillWidth: true
+            Layout.preferredHeight: 72
+            color: Qt.alpha(theme.mantle, 0.55)
 
-            PanelHeader {
-                theme: root.theme
-                title: "Settings"
-                onClose: root.close()
-            }
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 22
+                anchors.rightMargin: 22
+                spacing: 14
 
-            // ── quick toggles ──
-            QuickTiles {
-                theme: root.theme
-                active: root.active
-                volumeData: root.volumeData
-                notifData: root.notifData
-            }
+                Rectangle {
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 34
+                    radius: 10
+                    color: Qt.alpha(theme.highlight, 0.14)
+                    border.width: 1
+                    border.color: Qt.alpha(theme.highlight, 0.35)
 
-            // ── theme ──
-            SectionCard {
-                theme: root.theme
-                title: "Theme"
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
-
-                    Badge {
-                        theme: root.theme
-                        text: "Catppuccin"
-                        clr: theme.highlight
-                        solid: Prefs.themeMode !== "wallpaper"
-                        pixelSize: theme.fontSize - 1
-                        implicitHeight: 26
-                        clickable: true
-                        onClicked: Prefs.setThemeMode("catppuccin")
-                    }
-
-                    Badge {
-                        theme: root.theme
-                        text: "\uf03e  From wallpaper"
-                        clr: theme.highlight
-                        solid: Prefs.themeMode === "wallpaper"
-                        pixelSize: theme.fontSize - 1
-                        implicitHeight: 26
-                        clickable: true
-                        onClicked: Prefs.setThemeMode("wallpaper")
-                    }
-
-                    Item { Layout.fillWidth: true }
-
-                    Badge {
-                        theme: root.theme
-                        text: "Wallpapers\u2026"
-                        clr: theme.blue
-                        pixelSize: theme.fontSize - 1
-                        implicitHeight: 26
-                        clickable: true
-                        onClicked: Panels.toggle("wallpaper", Panels.screenName, 0)
+                    Text {
+                        anchors.centerIn: parent
+                        text: "\udb81\udc93"
+                        color: theme.text
+                        font.pixelSize: theme.fontSize + 5
+                        font.family: theme.font
                     }
                 }
 
-                // current wallpaper + follow / regenerate (wallpaper mode)
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 10
-                    visible: Prefs.themeMode === "wallpaper"
+                ColumnLayout {
+                    Layout.preferredWidth: 320
+                    Layout.maximumWidth: 320
+                    Layout.minimumWidth: 120
+                    Layout.fillHeight: true
+                    spacing: 2
 
-                    Rectangle {
-                        Layout.preferredWidth: 96
-                        Layout.preferredHeight: 54
-                        radius: theme.radiusMd
-                        color: theme.surface0
-                        clip: true
+                    Item { Layout.fillHeight: true }
 
-                        Image {
-                            anchors.fill: parent
-                            source: root.wallpaper && root.wallpaper.current ? "file://" + root.wallpaper.current : ""
-                            sourceSize.width: 192
-                            sourceSize.height: 108
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            smooth: true
-                        }
-                    }
-
-                    ColumnLayout {
+                    Text {
                         Layout.fillWidth: true
-                        spacing: 4
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: root.wallpaper ? root.wallpaper.nameOf(root.wallpaper.current || "") : ""
-                            color: theme.text
-                            font.pixelSize: theme.fontSize - 1
-                            font.family: theme.fontUi
-                            elide: Text.ElideRight
-                        }
-
-                        RowLayout {
-                            spacing: 6
-
-                            Badge {
-                                theme: root.theme
-                                text: Prefs.autoFollow ? "\uf00c  Follows wallpaper" : "Follow wallpaper"
-                                clr: Prefs.autoFollow ? theme.green : theme.subtext0
-                                clickable: true
-                                onClicked: Prefs.setAutoFollow(!Prefs.autoFollow)
-                            }
-
-                            Badge {
-                                theme: root.theme
-                                text: (root.wallpaper && root.wallpaper.generating ? "working\u2026" : Glyphs.refresh + " Regenerate")
-                                clr: theme.blue
-                                clickable: !!root.wallpaper && !root.wallpaper.generating
-                                onClicked: root.wallpaper.regenerate()
-                            }
-                        }
+                        text: root.activeTab ? root.activeTab.label : "Settings"
+                        color: root.theme.text
+                        font.pixelSize: root.theme.fontSize + 2
+                        font.bold: true
+                        font.family: root.theme.fontUi
+                        elide: Text.ElideRight
                     }
-                }
 
-                // the whole palette
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: 3
-
-                    Repeater {
-                        model: ["crust", "mantle", "base", "surface0", "surface1", "surface2", "overlay0", "overlay1", "overlay2",
-                                "subtext0", "subtext1", "text", "rosewater", "flamingo", "pink", "mauve", "red", "maroon", "peach",
-                                "yellow", "green", "teal", "sky", "sapphire", "blue", "lavender"]
-
-                        Rectangle {
-                            required property string modelData
-                            width: 22
-                            height: 22
-                            radius: 5
-                            color: root.theme[modelData]
-                            border.width: 1
-                            border.color: Qt.alpha(root.theme.text, 0.2)
-                        }
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.activeTab ? root.activeTab.desc : ""
+                        color: root.theme.overlay2
+                        font.pixelSize: root.theme.fontSizeMin - 0.5
+                        font.family: root.theme.fontUi
+                        elide: Text.ElideRight
                     }
+
+                    Item { Layout.fillHeight: true }
                 }
 
-                Text {
-                    Layout.fillWidth: true
-                    text: Prefs.themeMode === "wallpaper"
-                          ? "Colours are generated from the wallpaper and update live."
-                          : "The built-in Catppuccin Mocha palette."
-                    color: theme.overlay0
-                    font.pixelSize: theme.fontSizeMin
-                    font.family: theme.fontUi
-                    wrapMode: Text.WordWrap
-                }
-            }
-
-            // ── health ──
-            SectionCard {
-                theme: root.theme
-                title: "Status"
-
-                Badge {
-                    visible: !root.health || root.health.count === 0
-                    theme: root.theme
-                    text: "  Everything looks fine"
-                    clr: theme.green
-                }
-
-                Repeater {
-                    model: root.health ? root.health.issues : []
+                Rectangle {
+                    Layout.preferredWidth: tabRow.implicitWidth + 8
+                    Layout.preferredHeight: 39
+                    radius: 11
+                    color: Qt.alpha(theme.crust, 0.55)
+                    border.width: 1
+                    border.color: Qt.alpha(theme.text, 0.07)
 
                     RowLayout {
-                        required property var modelData
-                        Layout.fillWidth: true
-                        spacing: 8
+                        id: tabRow
+                        anchors.centerIn: parent
+                        spacing: 4
 
-                        Rectangle {
-                            Layout.preferredWidth: 8
-                            Layout.preferredHeight: 8
-                            radius: 4
-                            color: modelData.level === "error" ? theme.red : theme.yellow
-                        }
+                        Repeater {
+                            model: root.tabDefs
 
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 0
+                            Rectangle {
+                                id: tabBtn
+                                required property var modelData
+                                required property int index
+                                readonly property bool chosen: root.currentTab === index
+                                Layout.preferredWidth: 80
+                                Layout.preferredHeight: 31
+                                radius: 8
+                                color: chosen ? Qt.alpha(root.theme.highlight, 0.18)
+                                     : tabMa.containsMouse ? Qt.alpha(root.theme.surface0, 0.45)
+                                     : "transparent"
+                                border.width: chosen ? 1 : 0
+                                border.color: Qt.alpha(root.theme.highlight, 0.36)
+                                Behavior on color { ColorAnimation { duration: 120 } }
 
-                            Text {
-                                text: modelData.title
-                                color: theme.text
-                                font.pixelSize: theme.fontSize - 1
-                                font.bold: true
-                                font.family: theme.fontUi
-                            }
+                                RowLayout {
+                                    anchors.centerIn: parent
+                                    spacing: 6
 
-                            Text {
-                                Layout.fillWidth: true
-                                text: modelData.detail
-                                color: theme.subtext0
-                                font.pixelSize: theme.fontSizeMin
-                                font.family: theme.fontUi
-                                wrapMode: Text.WordWrap
-                            }
-                        }
-                    }
-                }
+                                    Text {
+                                        text: tabBtn.modelData.glyph
+                                        color: tabBtn.chosen ? root.theme.highlight : root.theme.subtext0
+                                        font.pixelSize: root.theme.fontSize
+                                        font.family: root.theme.font
+                                    }
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    visible: !!root.health
-                    spacing: 6
+                                    Text {
+                                        text: tabBtn.modelData.label
+                                        color: tabBtn.chosen ? root.theme.text : root.theme.subtext0
+                                        font.pixelSize: root.theme.fontSize - 1
+                                        font.bold: tabBtn.chosen
+                                        font.family: root.theme.fontUi
+                                    }
+                                }
 
-                    Badge {
-                        theme: root.theme
-                        text: Glyphs.refresh + " Re-check"
-                        clr: theme.blue
-                        clickable: true
-                        onClicked: {
-                            root.health.checkDeps()
-                            if (root.weather) root.weather.refresh()
-                        }
-                    }
-
-                    // Only meaningful while some config is reported unhealthy;
-                    // hidden again once the fixer has re-checked.
-                    Badge {
-                        visible: !!root.health && root.health.badConfigs.length > 0
-                        theme: root.theme
-                        text: (root.health && root.health.fixingConfigs ? "working\u2026" : Glyphs.check + " Stow configs")
-                        clr: theme.green
-                        clickable: !!root.health && !root.health.fixingConfigs
-                        onClicked: root.health.fixConfigs()
-                    }
-
-                    Badge {
-                        theme: root.theme
-                        text: Glyphs.refresh + " Reload shell"
-                        clr: theme.peach
-                        clickable: true
-                        // hard: rebuild every window, not only the changed files
-                        onClicked: Quickshell.reload(true)
-                    }
-
-                    Text {
-                        visible: !!root.health && root.health.missingDeps.length > 0
-                        text: "Install missing packages: scripts/check-deps.sh"
-                        color: theme.overlay0
-                        font.pixelSize: theme.fontSizeMin
-                        font.family: theme.fontUi
-                    }
-                }
-            }
-
-            // ── config ──
-            SectionCard {
-                theme: root.theme
-                title: "Config"
-
-                // Same mechanism as the "Wallpapers…" chip in Theme: a direct
-                // Panels.toggle swaps the open panel, so this window closes and
-                // sync/backup opens. No widget anchor was recorded (centerX 0),
-                // so PanelHost centres the new panel on the screen.
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
-
-                    Badge {
-                        theme: root.theme
-                        text: Glyphs.refresh + " Sync config"
-                        clr: theme.highlight
-                        pixelSize: theme.fontSize - 1
-                        implicitHeight: 26
-                        clickable: true
-                        onClicked: Panels.toggle("sync", Panels.screenName, 0)
-                    }
-
-                    Badge {
-                        theme: root.theme
-                        text: Glyphs.copy + " Backup config"
-                        clr: theme.blue
-                        pixelSize: theme.fontSize - 1
-                        implicitHeight: 26
-                        clickable: true
-                        onClicked: Panels.toggle("backup", Panels.screenName, 0)
-                    }
-
-                    Item { Layout.fillWidth: true }
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    text: "Sync áp dụng cấu hình theo selection; backup lưu snapshot để rollback."
-                    color: theme.overlay0
-                    font.pixelSize: theme.fontSizeMin
-                    font.family: theme.fontUi
-                    wrapMode: Text.WordWrap
-                }
-            }
-
-            // ── appearance ──
-            SectionCard {
-                theme: root.theme
-                title: "Accent colour"
-
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Repeater {
-                        model: Prefs.themeMode === "wallpaper" ? Prefs.accentChoices
-                               : Prefs.accentChoices.filter(function (a) { return a !== "auto" })
-
-                        Rectangle {
-                            id: sw
-                            required property string modelData
-                            readonly property bool picked: Prefs.accentName === modelData
-                            width: 28
-                            height: 28
-                            radius: 14
-                            color: modelData === "auto" ? ShellPalette.get("highlight", root.theme.mauve) : root.theme[modelData]
-                            border.width: picked ? 3 : 1
-                            border.color: picked ? root.theme.text : Qt.alpha(root.theme.text, 0.25)
-                            scale: swMa.containsMouse ? 1.1 : 1
-                            Behavior on scale { SpringAnimation { spring: root.theme.springPress; damping: root.theme.dampingPress; epsilon: root.theme.epsilonPress } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                visible: sw.picked || sw.modelData === "auto"
-                                text: sw.modelData === "auto" && !sw.picked ? "A" : Glyphs.check
-                                color: root.theme.base
-                                font.pixelSize: root.theme.fontSize
-                                font.bold: true
-                                font.family: root.theme.font
-                            }
-
-                            MouseArea {
-                                id: swMa
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Prefs.setAccent(sw.modelData)
+                                MouseArea {
+                                    id: tabMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.currentTab = tabBtn.index
+                                }
                             }
                         }
                     }
                 }
 
-                Text {
-                    text: "Used for today's date, the play button and focused search fields."
-                    color: theme.overlay0
-                    font.pixelSize: theme.fontSizeMin
-                    font.family: theme.fontUi
+                Item { Layout.fillWidth: true }
+
+                IconButton {
+                    theme: root.theme
+                    text: Glyphs.close
+                    onClicked: root.close()
                 }
             }
 
-            // ── bar ──
-            SectionCard {
-                theme: root.theme
-                title: "Bar"
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 1
+                color: Qt.alpha(theme.text, 0.07)
+            }
 
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: 6
+            // Style B accent line across the very top of the panel.
+            Row {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: 2
+                spacing: 0
 
-                    Repeater {
-                        model: Prefs.barItems
+                Rectangle { width: parent.width * 0.46; height: 2; color: Qt.alpha(root.theme.highlight, 0.85) }
+                Rectangle { width: parent.width * 0.27; height: 2; color: Qt.alpha(root.theme.teal, 0.7) }
+                Rectangle { width: parent.width * 0.27; height: 2; color: Qt.alpha(root.theme.mauve, 0.75) }
+            }
+        }
 
-                        Badge {
-                            required property var modelData
-                            readonly property bool on: Prefs.show(modelData.key)
-                            theme: root.theme
-                            text: (on ? "  " : "") + modelData.label
-                            clr: on ? theme.highlight : theme.subtext0
-                            pixelSize: theme.fontSize - 1
-                            implicitHeight: 24
-                            clickable: true
-                            onClicked: Prefs.setShown(modelData.key, !on)
-                        }
-                    }
-                }
+        // ── scrollable card dashboard ──
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Text {
-                        text: "Stats on every screen"
-                        color: theme.subtext1
-                        font.pixelSize: theme.fontSize - 1
-                        font.family: theme.fontUi
-                        Layout.fillWidth: true
-                    }
-
-                    Badge {
-                        theme: root.theme
-                        text: Prefs.statsAllScreens ? "On" : "Primary only"
-                        clr: Prefs.statsAllScreens ? theme.green : theme.subtext0
-                        solid: Prefs.statsAllScreens
-                        clickable: true
-                        onClicked: Prefs.setStatsAllScreens(!Prefs.statsAllScreens)
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Text {
-                        text: "Panel wheel speed"
-                        color: theme.subtext1
-                        font.pixelSize: theme.fontSize - 1
-                        font.family: theme.fontUi
-                        Layout.fillWidth: true
-                    }
-
-                    Badge {
-                        theme: root.theme
-                        text: Prefs.wheelStep > 0 ? "Fast" : "Native"
-                        clr: Prefs.wheelStep > 0 ? theme.green : theme.subtext0
-                        solid: Prefs.wheelStep > 0
-                        clickable: true
-                        onClicked: Prefs.setWheelStep(Prefs.wheelStep > 0 ? 0 : 120)
-                    }
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.alpha(theme.base, 0.35) }
+                    GradientStop { position: 1.0; color: Qt.alpha(theme.mantle, 0.15) }
                 }
             }
 
-            // ── audio ──
-            SectionCard {
-                theme: root.theme
-                title: "Audio"
+            Flickable {
+                id: page
+                anchors.fill: parent
+                anchors.leftMargin: 22
+                anchors.rightMargin: 22
+                anchors.topMargin: 18
+                anchors.bottomMargin: 12
+                contentWidth: width
+                contentHeight: pageLoader.height + 20
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                WheelScroll { flick: page }
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Text {
-                        text: "Hide HDMI output"
-                        color: theme.subtext1
-                        font.pixelSize: theme.fontSize - 1
-                        font.family: theme.fontUi
-                        Layout.fillWidth: true
-                    }
-
-                    Badge {
-                        theme: root.theme
-                        text: Prefs.hideHdmiOutput ? "Hidden" : "Shown"
-                        clr: Prefs.hideHdmiOutput ? theme.green : theme.subtext0
-                        solid: Prefs.hideHdmiOutput
-                        clickable: true
-                        onClicked: Prefs.setHideHdmiOutput(!Prefs.hideHdmiOutput)
-                    }
-                }
-
-                Text {
-                    text: "Applies to the volume panel and the output cycle (Super+Ctrl+A)."
-                    color: theme.overlay0
-                    font.pixelSize: theme.fontSizeMin
-                    font.family: theme.fontUi
+                Loader {
+                    id: pageLoader
+                    width: Math.max(0, page.width - 8)
+                    height: item ? item.implicitHeight : 0
+                    sourceComponent: root.componentFor(root.currentTab)
                 }
             }
+        }
+    }
 
-            // ── units ──
-            SectionCard {
-                visible: !!root.weather
-                theme: root.theme
-                title: "Weather units"
+    // ── tab pages ──
+    property Component displayComp: Component {
+        DisplayTab {
+            theme: root.theme
+            active: root.active
+        }
+    }
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
+    property Component barComp: Component {
+        BarTab {
+            theme: root.theme
+            active: root.active
+        }
+    }
 
-                    Badge { theme: root.theme; text: "°C"; clr: theme.blue; solid: !root.weather.fahrenheit; clickable: true; onClicked: root.weather.fahrenheit = false }
-                    Badge { theme: root.theme; text: "°F"; clr: theme.blue; solid: root.weather.fahrenheit; clickable: true; onClicked: root.weather.fahrenheit = true }
-                    Item { Layout.preferredWidth: 8 }
-                    Badge { theme: root.theme; text: "km/h"; clr: theme.blue; solid: !root.weather.mph; clickable: true; onClicked: root.weather.mph = false }
-                    Badge { theme: root.theme; text: "mph"; clr: theme.blue; solid: root.weather.mph; clickable: true; onClicked: root.weather.mph = true }
-                    Item { Layout.fillWidth: true }
-                    Text {
-                        text: "Location: weather panel"
-                        color: theme.overlay0
-                        font.pixelSize: theme.fontSizeMin
-                        font.family: theme.fontUi
-                    }
-                }
-            }
+    property Component generalComp: Component {
+        GeneralTab {
+            theme: root.theme
+            active: root.active
+            wallpaper: root.wallpaper
+            volumeData: root.volumeData
+            notifData: root.notifData
+        }
+    }
+
+    property Component systemComp: Component {
+        SystemTab {
+            theme: root.theme
+            active: root.active
+            health: root.health
+            weather: root.weather
         }
     }
 }
