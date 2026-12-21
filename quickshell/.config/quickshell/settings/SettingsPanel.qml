@@ -203,19 +203,6 @@ Item {
                 height: 1
                 color: Qt.alpha(theme.text, 0.07)
             }
-
-            // Style B accent line across the very top of the panel.
-            Row {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                height: 2
-                spacing: 0
-
-                Rectangle { width: parent.width * 0.46; height: 2; color: Qt.alpha(root.theme.highlight, 0.85) }
-                Rectangle { width: parent.width * 0.27; height: 2; color: Qt.alpha(root.theme.teal, 0.7) }
-                Rectangle { width: parent.width * 0.27; height: 2; color: Qt.alpha(root.theme.mauve, 0.75) }
-            }
         }
 
         // ── scrollable card dashboard ──
