@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Đèn bàn — Thư viện đêm</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="/app.css">
+</head><body>
+<aside aria-label="Danh sách tài liệu">
+  <div class="side-inner">
+    <header>
+      <div class="brandrow">
+        <div class="brand">
+          <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10a1 1 0 0 1 1 1v14H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8.5 8.5h6M8.5 12h6M8.5 15.5h3.5"/></svg></span>
+          <span class="brandtext"><b class="ttl">Đèn bàn <i id="dot" title="Live reload"></i></b><small>Thư viện đêm trên máy</small></span>
+        </div>
+        <div class="brand-actions">
+          <button id="theme" class="ib" aria-label="Chuyển sáng/tối" title="Chuyển sáng/tối (t)">
+            <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+            <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>
+          </button>
+          <button id="close" class="ib close-btn" aria-label="Đóng danh sách" title="Đóng danh sách">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="searchbox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+        <input id="q" type="search" placeholder="Tìm tài liệu hoặc nội dung…" autocomplete="off" aria-label="Tìm file hoặc nội dung">
+        <kbd>/</kbd>
+      </div>
+      <label class="chk"><input type="checkbox" id="only"><span class="sw" aria-hidden="true"></span>Ẩn ảnh trong cây</label>
+    </header>
+    <div id="special"></div>
+    <div id="searchres"></div>
+    <div id="tree"></div>
+    <footer class="hints"><span><kbd>j</kbd><kbd>k</kbd> chuyển file</span><span><kbd>p</kbd> ghim</span><span><kbd>t</kbd> sáng/tối</span></footer>
+  </div>
+</aside>
+<div id="scrim"></div>
+<main>
+  <div id="bar">
+    <button id="tog" class="ib" title="Ẩn/hiện danh sách (b)" aria-label="Ẩn hoặc hiện danh sách"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M9 4.5v15"/></svg></button>
+    <span id="cur" title="">Chưa chọn tài liệu</span>
+    <div class="actions">
+      <button id="pin" class="ib" title="Ghim file (p)" aria-label="Ghim file"><svg class="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3.5l2.6 5.27 5.82.85-4.21 4.1.99 5.8L12 16.78 6.8 19.52l.99-5.8-4.21-4.1 5.82-.85z"/></svg></button>
+      <button id="copy" class="ib" title="Copy đường dẫn" aria-label="Copy đường dẫn"><svg class="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg class="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></button>
+      <button id="reload" class="ib" title="Tải lại (r)" aria-label="Tải lại"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4v7h-7"/></svg></button>
+      <a id="open" target="_blank" title="Mở tab mới" aria-label="Mở tab mới" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg><span>Mở tab mới</span></a>
+    </div>
+  </div>
+  <div id="empty">
+    <svg class="empty-art" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12h21a5 5 0 0 1 5 5v35H19a5 5 0 0 1-5-5V17a5 5 0 0 1 5-5z"/><path d="M24 22h13M24 30h13M24 38h8"/></svg>
+    <strong>Chọn một tài liệu</strong>
+    <span>Duyệt thư mục bên trái hoặc nhấn <kbd>/</kbd> để tìm.</span>
+  </div>
+  <iframe id="view" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads" hidden></iframe>
+  <div id="imgwrap" hidden><img id="imgview" alt=""></div>
+</main>
+<script src="/app.js"></script>
+</body></html>

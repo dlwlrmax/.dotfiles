@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docs — 3 hướng giao diện mockup</title>
+<style>
+  :root{
+    --bg:#eef0ec;--paper:#fff;--ink:#12201a;--muted:#617168;--line:#d9e0da;
+    --green:#145a48;--coral:#e2643c;
+    --display:"Bricolage Grotesque","Red Hat Display",sans-serif;
+    --body:"Red Hat Text","Cantarell",sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:44px 28px 64px}
+  header{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:30px}
+  h1{font:650 clamp(30px,4vw,44px)/1.08 var(--display);letter-spacing:-.03em;margin:0}
+  header p{margin:8px 0 0;color:var(--muted);max-width:56ch}
+  .badge{font-size:12px;color:var(--green);background:#e1efe9;border:1px solid #c7dfd4;border-radius:999px;padding:7px 12px;white-space:nowrap}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+  .card{
+    background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;
+    text-decoration:none;color:inherit;display:flex;flex-direction:column;
+    transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,border-color .22s;
+  }
+  .card:hover{transform:translateY(-4px);box-shadow:0 24px 50px -30px rgba(18,44,35,.35);border-color:#b9ccc1}
+  .thumb{aspect-ratio:16/10.6;overflow:hidden;background:#e8ece9;position:relative;border-bottom:1px solid var(--line)}
+  .thumb img{width:100%;height:100%;object-fit:cover;object-position:top left;display:block;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+  .card:hover .thumb img{transform:scale(1.025)}
+  .body{padding:18px 18px 20px;display:flex;flex-direction:column;gap:7px;flex:1}
+  .num{font-size:11.5px;color:var(--muted)}
+  .body h2{font:650 21px/1.2 var(--display);letter-spacing:-.02em;margin:0}
+  .body p{margin:0;font-size:13px;color:var(--muted);line-height:1.55}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+  .tags span{font-size:11px;padding:4px 7px;border-radius:6px;background:#f1f4f1;color:#4c5f54;border:1px solid #e1e8e2}
+  .open{margin-top:auto;padding-top:12px;font-size:13px;font-weight:600;color:var(--green);display:flex;align-items:center;justify-content:space-between}
+  .open svg{width:16px;height:16px;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+  .card:hover .open svg{transform:translate(2px,-2px)}
+  .note{margin-top:26px;padding:14px 16px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:12.5px;background:rgba(255,255,255,.45)}
+  @media (max-width:900px){.grid{grid-template-columns:1fr;max-width:620px;margin:0 auto}header{display:block}.badge{display:inline-block;margin-top:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Ba hướng giao diện cho Docs</h1>
+      <p>Mockup tĩnh, không sửa app thật. Cùng nội dung tài liệu và cấu trúc thư viện để dễ so sánh.</p>
+    </div>
+    <span class="badge">Mockup only · chưa áp dụng production</span>
+  </header>
+
+  <div class="grid">
+    <a class="card" href="01-celadon.html">
+      <div class="thumb"><img src="shots/01-celadon-desktop.png" alt="Mockup giao diện Celadon"></div>
+      <div class="body">
+        <div class="num">Hướng 01</div>
+        <h2>Celadon</h2>
+        <p>Xanh ngọc dịu, nền sáng ít gây mỏi mắt, nội dung đọc tập trung với mục lục nội dung bám bên phải.</p>
+        <div class="tags"><span>Dễ dùng hằng ngày</span><span>Editorial nhẹ</span><span>Mục lục bên phải</span></div>
+        <div class="open">Mở mockup <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></div>
+      </div>
+    </a>
+
+    <a class="card" href="02-riso.html">
+      <div class="thumb"><img src="shots/02-riso-desktop.png" alt="Mockup giao diện Riso"></div>
+      <div class="body">
+        <div class="num">Hướng 02</div>
+        <h2>Riso</h2>
+        <p>In risograph tương phản cao, khung viền rõ và nhãn trạng thái nổi bật. Cá tính nhất, phù hợp nếu muốn công cụ có dấu ấn.</p>
+        <div class="tags"><span>Nổi bật</span><span>Đồ họa in ấn</span><span>Trạng thái rõ</span></div>
+        <div class="open">Mở mockup <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></div>
+      </div>
+    </a>
+
+    <a class="card" href="03-den-ban.html">
+      <div class="thumb"><img src="shots/03-den-ban-desktop.png" alt="Mockup giao diện Đèn bàn"></div>
+      <div class="body">
+        <div class="num">Hướng 03</div>
+        <h2>Đèn bàn</h2>
+        <p>Nền xanh đêm dịu, các khối nổi và ánh đèn ấm cho phiên đọc tối. Tập trung cao vào tài liệu, không dùng neon gắt.</p>
+        <div class="tags"><span>Dark mode</span><span>Floating panels</span><span>Đọc đêm</span></div>
+        <div class="open">Mở mockup <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></div>
+      </div>
+    </a>
+  </div>
+
+  <div class="note">Mỗi mockup có file HTML riêng trong <code>docs-viewer/mockups/</code>, chạy tĩnh offline. Ảnh chụp desktop dùng trong thẻ giới thiệu; có thêm ảnh mobile trong <code>shots/</code>.</div>
+</div>
+</body>
+</html>

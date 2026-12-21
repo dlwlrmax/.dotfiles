@@ -14,6 +14,34 @@ Auto-Clarity: drop caveman for security warnings, irreversible actions, user con
 
 Boundaries: code/commits/PRs written normal.
 
+## Skill-first workflow rule
+
+Check skill vault before every task. No code edits or substantive action before this check.
+
+1. Search metadata only, never the whole 1,400+ library:
+   - dirs: `~/.config/opencode/skills`, `~/.claude/skills` (skip `.trash` and duplicate `synced`), `~/.agents/skills`, `~/.config/opencode/skill-libraries`
+   - command shape: `rg -il '<task keywords>' <dirs> -g 'SKILL.md'`
+   - inspect frontmatter `name` + `description` first.
+2. Pick max 3 relevant skills. Priority: task-specific > workflow > category pointer. Ignore skills that are clearly unrelated (e.g. slide themes for UI code).
+3. Load selected skills:
+   - listed in available skills -> call `skill` tool with its id
+   - vault-only skill -> read its `SKILL.md` (and only referenced files actually needed)
+   - category pointer -> follow its target category, do not load the category wholesale.
+4. State one line before editing/acting: `Skill: <name> — <why>` or `Skill: none — <reason>`.
+5. Apply concrete steps/checklists from loaded skill; do not merely read and ignore it.
+6. If no skill fits, say explicitly no matching skill. Never claim a skill was used when it was not.
+7. Reuse already-loaded skills for follow-ups in the same task area; reload only if the task shifts.
+
+## Standard task loop
+
+1. Skill gate: run the Skill-first workflow rule; state `Skill: ...`.
+2. Recon: read relevant files/config/current state before proposing changes.
+3. Plan: keep to 1-3 concrete steps; non-trivial or risky work gets a short plan first.
+4. Execute: smallest reversible change; preserve existing behavior unless asked.
+   Mockup/exploration requests: create separate mockup files only; do not touch production until user explicitly chooses.
+5. Verify: run focused checks (typecheck/build/test/Playwright/screenshots as relevant); inspect failures before fixing.
+6. Report: changed files, skill(s) applied, exact verification evidence, open items. No claim without evidence.
+
 ## MCP scoping rule
 
 Never enable an MCP server in global `~/.config/opencode/opencode.jsonc`.
