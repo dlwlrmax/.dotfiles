@@ -105,7 +105,7 @@ function setCur(path){
 }
 function show(keepScroll){
   const v=$('#view'),img=$('#imgview'),wrap=$('#imgwrap');
-  if(!cur){v.hidden=true;wrap.hidden=true;$('#empty').hidden=false;$('#open').hidden=true;setCur('');document.title='Đèn bàn — Thư viện đêm';updatePinBtn();return}
+  if(!cur){v.hidden=true;wrap.hidden=true;$('#empty').hidden=false;$('#open').hidden=true;setCur('');document.title='Docs — Thư viện tài liệu';updatePinBtn();return}
   $('#empty').hidden=true;
   if(isImage(cur)){
     v.hidden=true;wrap.hidden=false;img.classList.remove('zoom');
@@ -118,7 +118,7 @@ function show(keepScroll){
     v.src=viewUrl(cur,keepScroll);
   }
   setCur(cur);$('#open').href=viewUrl(cur,false);$('#open').hidden=false;
-  document.title=cur.split('/').pop()+' — Đèn bàn';
+  document.title=cur.split('/').pop()+' — Docs';
   fresh.delete(cur);localStorage.lastDoc=cur;
   touchRecent(cur);updatePinBtn();render();
 }
