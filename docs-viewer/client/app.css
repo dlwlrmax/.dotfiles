@@ -48,9 +48,9 @@
   --type-txt:#b9c5dc;
   --mark-bg:rgba(255,189,118,.24);
   --mark-fg:#ffe5c4;
-  --sans:"Red Hat Text","Inter","Adwaita Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --display:"Red Hat Display","Inter",system-ui,sans-serif;
-  --mono:"Red Hat Mono","JetBrains Mono","JetBrainsMono Nerd Font","Adwaita Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"Inter","Noto Sans","Adwaita Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --display:"Inter","Noto Sans",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Noto Sans Mono","JetBrainsMono Nerd Font","Adwaita Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   color-scheme:dark;
 }
 body.light{
