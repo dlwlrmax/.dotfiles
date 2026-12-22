@@ -67,7 +67,7 @@ hl.on("hyprland.start", function()
   launch(5,  terminal)
   launch(6,  "zen-browser") -- MOZ_ENABLE_WAYLAND set globally in variables.lua
   launch(15, "google-chrome-stable --ozone-platform-hint=auto --enable-features=UseOzonePlatform --disable-features=WaylandWpColorManagerV1")
-  launch(60, "ferdium")
+  launch(60, "ferdium --remote-debugging-port=9223 --remote-allow-origins='*'")
   launch(120, "nextcloud --background")
 
   -- ═══════════════════════════════════════════════════════════
