@@ -16,44 +16,52 @@ Boundaries: code/commits/PRs written normal.
 
 ## Skill-first workflow rule
 
-Check skill vault before every task. No code edits or substantive action before this check.
+Before every task, run skill gate. No code edits or substantive action before it.
 
-1. Search metadata only, never the whole 1,400+ library:
-   - dirs: `~/.config/opencode/skills`, `~/.claude/skills` (skip `.trash` and duplicate `synced`), `~/.agents/skills`, `~/.config/opencode/skill-libraries`
-   - command shape: `rg -il '<task keywords>' <dirs> -g 'SKILL.md'`
-   - inspect frontmatter `name` + `description` first.
-2. Pick max 3 relevant skills. Priority: task-specific > workflow > category pointer. Ignore skills that are clearly unrelated (e.g. slide themes for UI code).
-3. Load selected skills:
-   - listed in available skills -> call `skill` tool with its id
-   - vault-only skill -> read its `SKILL.md` (and only referenced files actually needed)
-   - category pointer -> follow its target category, do not load the category wholesale.
-4. State one line before editing/acting: `Skill: <name> — <why>` or `Skill: none — <reason>`.
-5. Apply concrete steps/checklists from loaded skill; do not merely read and ignore it.
-6. If no skill fits, say explicitly no matching skill. Never claim a skill was used when it was not.
-7. Reuse already-loaded skills for follow-ups in the same task area; reload only if the task shifts.
+- Search metadata only, never whole library:
+  `rg -il '<task keywords>' <dirs> -g 'SKILL.md'`
+  Dirs: `~/.config/opencode/skills`, `~/.claude/skills` (skip `.trash` and duplicate `synced`), `~/.agents/skills`, `~/.config/opencode/skill-libraries`.
+- Inspect frontmatter `name` + `description`. Pick max 3 relevant skills: task-specific > workflow > category pointer. Ignore unrelated skills.
+- Load: available id -> `skill` tool; vault-only -> read `SKILL.md` (+ only referenced files needed); category pointer -> follow target category, don't load wholesale.
+- State one line before editing/acting: `Skill: <name> — <why>` or `Skill: none — <reason>`.
+- Apply concrete steps/checklists from loaded skill. If none fits, say so explicitly; never claim a skill was used if not.
+- Reuse loaded skills for follow-ups in same task area; reload if task shifts.
 
 ## Standard task loop
 
-1. Skill gate: run the Skill-first workflow rule; state `Skill: ...`.
-2. Recon: read relevant files/config/current state before proposing changes.
-3. Plan: keep to 1-3 concrete steps; non-trivial or risky work gets a short plan first.
-4. Execute: smallest reversible change; preserve existing behavior unless asked.
-   Mockup/exploration requests: create separate mockup files only; do not touch production until user explicitly chooses.
-5. Verify: run focused checks (typecheck/build/test/Playwright/screenshots as relevant); inspect failures before fixing.
-6. Report: changed files, skill(s) applied, exact verification evidence, open items. No claim without evidence.
+1. Skill gate; state `Skill: ...`.
+2. Recon relevant files/config/current state before changing.
+3. Plan 1-3 concrete steps; non-trivial/risky work gets short plan first.
+4. Smallest reversible change; preserve existing behavior unless asked.
+   Mockup/exploration: separate mockup file only; do not touch production until user explicitly chooses.
+5. Focused verify only (typecheck/build/test/Playwright as relevant); inspect failures before fixing.
+6. Report with evidence bundle (see Report rule).
+
+## Mockup source of truth
+
+Mockup file in the project repo is source of truth. Copies outside repo (e.g. `~/Documents/...`) are view-only snapshots; update them from repo only, never edit only the copy.
 
 ## Oracle review → fixer fix rule
 
-Use this loop for non-trivial features/fixes before commit/push, and whenever the
-user asks to review code:
+Run before commit/push only when changed work is non-trivial, or when user asks review.
 
-1. `oracle` is review-only. Never ask oracle to edit files, data, or commit.
-   Give scope (paths/commit) + safety limits; require severity-ranked findings
-   with `file:line` and concrete fixes.
-2. Hand findings to `fixer` to implement fixes. Oracle không sửa; it only reviews.
-   Keep fixer scoped to the findings unless user asks for more.
-3. Orchestrator inspects the diff, runs focused verification, reconciles
-   changes, then commits/reports.
+- Trigger: >=2 files changed, OR backend/API/DB/state/security/migration touched, OR user requests review.
+- Skip: typo, text/CSS-only tweak, 1-line docs/format edit. Don't re-run oracle after every small fix; batch fixes and review settled state once.
+- `oracle` is review-only. Never ask it to edit files, data, config, service, or commit. Give scope (paths/commit) + safety limits (no live data mutation, no service restart) + compact output contract: findings only, severity-ranked, `file:line` + bug/risk + concrete fix. Skip long "verified non-issues" list unless requested.
+- Hand findings to `fixer`; scope fixer strictly to findings unless user asks more. Oracle never edits.
+- Re-run oracle only for large fixes or logic-direction changes. Orchestrator inspects diff, runs focused verification, reconciles, then commits/reports.
+
+## Commit and report rule
+
+- Commit only settled verified state. Separate mockup/design commit from production implementation commit when both land in same batch, so revert is easy.
+- Final report compact:
+  - Changed files (prod / mockup / docs)
+  - Skill(s) applied
+  - Oracle findings fixed (if run)
+  - Exact verification evidence: command -> exit status/result + artifact/screenshot path
+  - Live/deploy state if relevant (service status, HTTP/API smoke)
+  - Commit hash + push status
+  - Open items/caveats only if real
 
 ## MCP scoping rule
 
