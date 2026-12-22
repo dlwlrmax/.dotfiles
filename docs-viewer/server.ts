@@ -25,6 +25,8 @@ const CLIENT_DIR = join(import.meta.dir, "client");
 const ASSETS: Record<string, string> = {
   "/app.css": "text/css; charset=utf-8",
   "/app.js": "text/javascript; charset=utf-8",
+  "/favicon.svg": "image/svg+xml",
+  "/favicon.ico": "image/x-icon",
 };
 
 function clientFile(name: string, type: string) {

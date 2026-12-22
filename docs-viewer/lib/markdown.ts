@@ -98,7 +98,7 @@ function mdToHtml(src: string): string {
 export function mdPage(md: string, fullPath: string, theme: string): string {
   const name = basename(fullPath);
   const body = mdToHtml(md);
-  return `<!DOCTYPE html><html lang="vi"${theme === "light" ? ' class="light"' : ""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(name)}</title>
+  return `<!DOCTYPE html><html lang="vi"${theme === "light" ? ' class="light"' : ""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="any"><title>${escHtml(name)}</title>
 <style>
 :root{
   --paper:#19253e;--paper-top:#1b2945;--bg:#19253e;
