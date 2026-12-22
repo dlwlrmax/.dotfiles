@@ -101,12 +101,20 @@ body.light{
   --mark-bg:#f7e2b9;
   --mark-fg:#402c07;
   color-scheme:light;
+  background:
+    radial-gradient(760px 440px at 74% -8%,rgba(161,95,10,.08),transparent 68%),
+    radial-gradient(620px 390px at 8% 108%,rgba(47,95,158,.06),transparent 70%),
+    var(--night);
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{
   margin:0;display:flex;height:100vh;height:100dvh;overflow:hidden;
-  background:var(--night);color:var(--fg);
+  background:
+    radial-gradient(760px 440px at 74% -8%,rgba(255,189,118,.16),transparent 68%),
+    radial-gradient(620px 390px at 8% 108%,rgba(125,190,220,.08),transparent 70%),
+    var(--night);
+  color:var(--fg);
   font:14px/1.55 var(--sans);
   -webkit-font-smoothing:antialiased;
 }
@@ -121,7 +129,7 @@ button,input{font:inherit}
 /* ---------- sidebar island ---------- */
 aside{
   width:338px;min-width:260px;flex:none;height:calc(100vh - 24px);height:calc(100dvh - 24px);
-  margin:12px 0 12px 12px;padding:5px;border-radius:26px;overflow:hidden;resize:horizontal;
+  margin:12px 0 12px 12px;padding:5px;border-radius:26px;overflow:hidden;
   background:var(--shell);border:1px solid var(--border);
   box-shadow:0 24px 70px -46px rgba(0,0,0,.9);
   display:flex;flex-direction:column;position:relative;
@@ -322,16 +330,7 @@ mark{background:var(--mark-bg);color:var(--mark-fg);border-radius:3px;padding:0 
 main{
   flex:1;display:flex;flex-direction:column;min-width:0;position:relative;
   padding:0 0 12px;gap:0;
-  background:
-    radial-gradient(760px 440px at 74% -8%,rgba(255,189,118,.16),transparent 68%),
-    radial-gradient(620px 390px at 8% 108%,rgba(125,190,220,.08),transparent 70%),
-    var(--night);
-}
-body.light main{
-  background:
-    radial-gradient(760px 440px at 74% -8%,rgba(161,95,10,.08),transparent 68%),
-    radial-gradient(620px 390px at 8% 108%,rgba(47,95,158,.06),transparent 70%),
-    var(--night);
+  background:transparent;
 }
 #bar{
   flex:none;height:54px;min-width:0;margin:14px 22px 0;padding:0 10px 0 12px;
