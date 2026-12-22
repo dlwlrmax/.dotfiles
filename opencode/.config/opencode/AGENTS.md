@@ -42,6 +42,19 @@ Check skill vault before every task. No code edits or substantive action before 
 5. Verify: run focused checks (typecheck/build/test/Playwright/screenshots as relevant); inspect failures before fixing.
 6. Report: changed files, skill(s) applied, exact verification evidence, open items. No claim without evidence.
 
+## Oracle review → fixer fix rule
+
+Use this loop for non-trivial features/fixes before commit/push, and whenever the
+user asks to review code:
+
+1. `oracle` is review-only. Never ask oracle to edit files, data, or commit.
+   Give scope (paths/commit) + safety limits; require severity-ranked findings
+   with `file:line` and concrete fixes.
+2. Hand findings to `fixer` to implement fixes. Oracle không sửa; it only reviews.
+   Keep fixer scoped to the findings unless user asks for more.
+3. Orchestrator inspects the diff, runs focused verification, reconciles
+   changes, then commits/reports.
+
 ## MCP scoping rule
 
 Never enable an MCP server in global `~/.config/opencode/opencode.jsonc`.
