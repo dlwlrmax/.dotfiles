@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.common
@@ -34,6 +33,7 @@ Item {
     property string _pendingFingerprint: ""
     property int loadTries: 0
     readonly property int maxResults: 120
+    readonly property int frequentLimit: 8
 
     // ── text folding: lower-case, accents stripped, length preserved so match
     // positions map straight back onto the original string ──
@@ -46,9 +46,10 @@ Item {
 
     // Name with the matched part highlighted: the contiguous substring when there
     // is one, otherwise the fuzzy letters.
-    function highlightHtml(name, fq) {
+    function highlightHtml(name, fq, fname) {
         if (!fq) return escapeHtml(name)
-        var fname = fold(name), marks = {}
+        if (fname === undefined) fname = fold(name)
+        var marks = {}
         var at = fname.indexOf(fq)
         if (at >= 0) {
             for (var k = 0; k < fq.length; k++) marks[at + k] = true
@@ -201,34 +202,24 @@ Item {
 
     // ── recents + frequency ──
 
+    function _dictFrom(obj) {
+        var d = Object.create(null)
+        if (obj) for (var k in obj)
+            if (Object.prototype.hasOwnProperty.call(obj, k)) d[k] = obj[k]
+        return d
+    }
+
     function loadRecent() {
         root.recentApps = Db.loadRecents()
         root._buildRecentMap()
         var row = Db.cacheGet("launchcounts")
-        if (row) { try { root._counts = JSON.parse(row.json) } catch (e) {} }
+        if (row) { try { root._counts = _dictFrom(JSON.parse(row.json)) } catch (e) {} }
     }
 
     function _buildRecentMap() {
-        var m = ({})
+        var m = Object.create(null)
         for (var i = 0; i < root.recentApps.length; i++) m[root.recentApps[i].id] = root.recentApps[i].time
         root._recentMap = m
-    }
-
-    function _recencyBoost(id) {
-        var t = root._recentMap[id]
-        if (t === undefined) return 0
-        var diff = Math.floor(Date.now() / 1000) - t
-        if (diff < 3600) return 400
-        if (diff < 14400) return 250
-        if (diff < 86400) return 150
-        if (diff < 604800) return 60
-        return 10
-    }
-
-    // Launch count, log-scaled so a favourite doesn't bury an exact match.
-    function _frequencyBoost(id) {
-        var c = root._counts[id] || 0
-        return Math.min(240, Math.round(Math.log(c + 1) / Math.LN2 * 45))
     }
 
     function markRecent(entryId) {
@@ -240,42 +231,16 @@ Item {
         while (root.recentApps.length > 30) root.recentApps.pop()
         root._buildRecentMap()
         Db.markRecent(entryId, now)
-        var c = Object.assign({}, root._counts)
+        var c = _dictFrom(root._counts)
         c[entryId] = (c[entryId] || 0) + 1
         root._counts = c
         Db.cachePut("launchcounts", JSON.stringify(c))
     }
 
-    // ── matching ──
+    // ── entries / rows ──
 
-    function _fuzzyPos(text, q) {
-        var ni = 0
-        for (var i = 0; i < q.length; i++) {
-            var idx = text.indexOf(q.charAt(i), ni)
-            if (idx === -1) return -1
-            ni = idx + 1
-        }
-        return ni - q.length
-    }
-
-    function _wordPrefix(text, q) {
-        return text.indexOf(" " + q) !== -1 || text.indexOf("-" + q) !== -1
-    }
-
-    // {score, reason}: reason is "" for name matches, else what matched.
-    function scoreEntry(e, fq) {
-        var name = e.fname, s = 0, reason = ""
-        if (name === fq) s = 1000
-        else if (name.indexOf(fq) === 0) s = 500
-        else if (_wordPrefix(name, fq)) s = 300
-        else if (name.indexOf(fq) !== -1) s = 100
-        else if (fq.length >= 2 && _fuzzyPos(name, fq) !== -1) s = 30 + Math.max(0, 10 - _fuzzyPos(name, fq))
-        else if (e.fkeywords.indexOf(fq) !== -1) { s = 60; reason = "keyword" }
-        else if (e.fgeneric.indexOf(fq) !== -1) { s = 50; reason = "generic" }
-        else if (e.fcomment.indexOf(fq) !== -1) { s = 20; reason = "comment" }
-        else if (e.fcategories.indexOf(fq) !== -1) { s = 10; reason = "category" }
-        if (s === 0) return { score: 0, reason: "" }
-        return { score: s + root._recencyBoost(e.id) + root._frequencyBoost(e.id), reason: reason }
+    function boostFor(e, now) {
+        return L.recencyBoost(L.own(root._recentMap, e.id), now) + L.frequencyBoost(L.own(root._counts, e.id) || 0)
     }
 
     function appRow(e, fq, reason) {
@@ -285,7 +250,7 @@ Item {
         return {
             kind: "app", entry: e,
             title: e.name,
-            titleHtml: fq ? highlightHtml(e.name, fq) : "",
+            titleHtml: fq ? highlightHtml(e.name, fq, e.fname) : "",
             subtitle: sub,
             icon: { appId: e.id, name: e.icon, fallbackGlyph: "\udb81\udd6c" },
             tag: e.actions.length > 0 ? "\u203a" : (e.terminal ? "term" : "")
@@ -502,30 +467,31 @@ Item {
         picker.emptyText = root.allEntries.length === 0 ? "loading apps…" : "no matches"
         var rows = []
         if (!trimmed) {
-            var recent = [], rest = []
-            for (var i = 0; i < root.allEntries.length; i++) {
-                var e = root.allEntries[i]
-                if (root._recentMap[e.id] !== undefined) recent.push(e); else rest.push(e)
+            var home = L.homeSections(root.allEntries, root._counts, root._recentMap, root.frequentLimit)
+            if (home.mostUsed.length > 0) {
+                rows.push({ isHeader: true, label: "Most used" })
+                home.mostUsed.forEach(function (e) { rows.push(appRow(e, "", "")) })
             }
-            recent.sort(function (a, b) { return root._recentMap[b.id] - root._recentMap[a.id] })
-            rest.sort(function (a, b) { return a.name.localeCompare(b.name) })
-            if (recent.length > 0) {
+            if (home.recent.length > 0) {
                 rows.push({ isHeader: true, label: "Recent" })
-                recent.slice(0, 8).forEach(function (e2) { rows.push(appRow(e2, "", "")) })
-                rest = rest.concat(recent.slice(8))
+                home.recent.forEach(function (e) { rows.push(appRow(e, "", "")) })
             }
-            rows.push({ isHeader: true, label: "Apps" })
-            rest.slice(0, root.maxResults).forEach(function (e3) { rows.push(appRow(e3, "", "")) })
+            if (home.rest.length > 0) {
+                rows.push({ isHeader: true, label: "Apps" })
+                home.rest.slice(0, root.maxResults).forEach(function (e) { rows.push(appRow(e, "", "")) })
+            }
             picker.rows = rows
             picker.status = root.allEntries.length + " apps"
             return
         }
 
         var fq = fold(trimmed)
+        var now = Math.floor(Date.now() / 1000)
         var scored = []
         for (var j = 0; j < root.allEntries.length; j++) {
-            var r = scoreEntry(root.allEntries[j], fq)
-            if (r.score > 0) scored.push({ entry: root.allEntries[j], score: r.score, reason: r.reason })
+            var candidate = root.allEntries[j]
+            var r = L.scoreEntry(candidate, fq, boostFor(candidate, now))
+            if (r.score > 0) scored.push({ entry: candidate, score: r.score, reason: r.reason })
         }
         scored.sort(function (a, b) { return b.score - a.score })
         var total = scored.length
@@ -549,9 +515,8 @@ Item {
 
     // ── launching ──
 
-        // Parse a freedesktop.org Exec= string into an argv array without invoking
+    // Parse a freedesktop.org Exec= string into an argv array without invoking a shell.
     function parseXdgExec(exec, entry) { return L.parseXdgExec(exec, entry) }
-
 
     function _exec(argv) {
         if (argv.length === 0) return

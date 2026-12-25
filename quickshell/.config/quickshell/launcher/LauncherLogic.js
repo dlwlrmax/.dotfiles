@@ -91,6 +91,108 @@ function isUrl(q) {
     return /^(https?:\/\/)\S+$/i.test(q) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q)
 }
 
+// ── app ranking ──
+
+// Recency boost by age (last-used epoch seconds, now in seconds).
+function recencyBoost(lastUsed, now) {
+    if (lastUsed === undefined) return 0
+    var diff = Math.floor(now) - lastUsed
+    if (diff < 3600) return 400
+    if (diff < 14400) return 250
+    if (diff < 86400) return 150
+    if (diff < 604800) return 60
+    return 10
+}
+
+// Launch count, log-scaled so a favourite doesn't bury an exact match.
+function frequencyBoost(count) {
+    if (!(count > 0)) return 0
+    return Math.min(240, Math.round(Math.log(count + 1) / Math.LN2 * 45))
+}
+
+function fuzzyPos(text, q) {
+    var ni = 0
+    for (var i = 0; i < q.length; i++) {
+        var idx = text.indexOf(q.charAt(i), ni)
+        if (idx === -1) return -1
+        ni = idx + 1
+    }
+    return ni - q.length
+}
+
+function wordPrefix(text, q) {
+    return text.indexOf(" " + q) !== -1 || text.indexOf("-" + q) !== -1
+}
+
+// Own-property lookup so app ids like "constructor" or "__proto__" do not hit
+// Object.prototype values.
+function own(obj, key) {
+    return obj && Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined
+}
+
+// {score, reason}: reason is "" for name matches, else what matched.
+// `boost` is the precomputed recency + frequency bonus for the entry.
+function scoreEntry(e, fq, boost) {
+    var name = e.fname, s = 0, reason = ""
+    if (name === fq) s = 1000
+    else if (name.indexOf(fq) === 0) s = 500
+    else if (wordPrefix(name, fq)) s = 300
+    else if (name.indexOf(fq) !== -1) s = 100
+    else {
+        var pos = fq.length >= 2 ? fuzzyPos(name, fq) : -1
+        if (pos !== -1) s = 30 + Math.max(0, 10 - pos)
+        else if (e.fkeywords.indexOf(fq) !== -1) { s = 60; reason = "keyword" }
+        else if (e.fgeneric.indexOf(fq) !== -1) { s = 50; reason = "generic" }
+        else if (e.fcomment.indexOf(fq) !== -1) { s = 20; reason = "comment" }
+        else if (e.fcategories.indexOf(fq) !== -1) { s = 10; reason = "category" }
+    }
+    if (s === 0) return { score: 0, reason: "" }
+    return { score: s + (boost || 0), reason: reason }
+}
+
+// Empty-query list: most-used first (count desc, then last used, then name),
+// other recent entries next, and the rest alphabetically. `limit` caps the
+// Most used and Recent sections; nothing is repeated across sections.
+function homeSections(entries, counts, recentMap, limit) {
+    if (limit === undefined) limit = 8
+    counts = counts || {}
+    recentMap = recentMap || {}
+    var used = []
+    for (var i = 0; i < entries.length; i++)
+        if ((own(counts, entries[i].id) || 0) > 0) used.push(entries[i])
+
+    used.sort(function (a, b) {
+        var ca = own(counts, a.id) || 0, cb = own(counts, b.id) || 0
+        if (ca !== cb) return cb - ca
+        var ta = own(recentMap, a.id), tb = own(recentMap, b.id)
+        if (ta === undefined) ta = -1
+        if (tb === undefined) tb = -1
+        if (ta !== tb) return tb - ta
+        return a.name.localeCompare(b.name)
+    })
+    var mostUsed = used.slice(0, limit)
+    var shown = Object.create(null)
+    for (var u = 0; u < mostUsed.length; u++) shown[mostUsed[u].id] = true
+
+    var recentPool = []
+    for (var j = 0; j < entries.length; j++) {
+        var e = entries[j]
+        if (!shown[e.id] && own(recentMap, e.id) !== undefined) recentPool.push(e)
+    }
+    recentPool.sort(function (a, b) {
+        var ta = own(recentMap, a.id) || 0, tb = own(recentMap, b.id) || 0
+        return tb !== ta ? tb - ta : a.name.localeCompare(b.name)
+    })
+    var recent = recentPool.slice(0, limit)
+    for (var r = 0; r < recent.length; r++) shown[recent[r].id] = true
+
+    var rest = []
+    for (var k = 0; k < entries.length; k++)
+        if (!shown[entries[k].id]) rest.push(entries[k])
+    rest.sort(function (a, b) { return a.name.localeCompare(b.name) })
+    return { mostUsed: mostUsed, recent: recent, rest: rest }
+}
+
 // a shell. Respects single/double quotes and backslash escapes, expands %%
 // to %, drops URL/file/other field codes, and substitutes %c (app name) /
 // %k (desktop file path) when available, otherwise drops them.

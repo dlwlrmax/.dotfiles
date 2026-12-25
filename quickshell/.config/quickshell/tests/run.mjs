@@ -113,7 +113,8 @@ test("clock formatting", () => {
 
 // ── LauncherLogic ──
 const L = load("launcher/LauncherLogic.js", ["fold", "calc", "formatNumber", "isUrl", "parseXdgExec",
-    "browseSplit", "browseParent", "browseParse", "browseFilter"])
+    "browseSplit", "browseParent", "browseParse", "browseFilter",
+    "recencyBoost", "frequencyBoost", "scoreEntry", "homeSections", "own"])
 
 console.log("LauncherLogic")
 test("fold strips accents and lower-cases", () => {
@@ -159,6 +160,94 @@ test("Exec= parsing", () => {
     assert.deepEqual(L.parseXdgExec("env A=1 app --name=%c", { name: "My App" }), ["env", "A=1", "app", "--name=My App"])
     assert.deepEqual(L.parseXdgExec("app 100%% %f", {}), ["app", "100%"])
     assert.deepEqual(L.parseXdgExec("", {}), [])
+})
+
+test("launch ranking: recency buckets and frequency cap", () => {
+    assert.equal(L.recencyBoost(undefined, 1000), 0)
+    assert.equal(L.recencyBoost(1000, 1000), 400)
+    assert.equal(L.recencyBoost(1000 - 3599, 1000), 400)
+    assert.equal(L.recencyBoost(1000 - 3600, 1000), 250)
+    assert.equal(L.recencyBoost(1000 - 14400, 1000), 150)
+    assert.equal(L.recencyBoost(1000 - 86400, 1000), 60)
+    assert.equal(L.recencyBoost(1000 - 604800, 1000), 10)
+    assert.equal(L.frequencyBoost(0), 0)
+    assert.equal(L.frequencyBoost(undefined), 0)
+    assert.equal(L.frequencyBoost(1), 45)
+    assert.equal(L.frequencyBoost(2), 71)
+    assert.equal(L.frequencyBoost(3), 90)
+    assert.equal(L.frequencyBoost(1000), 240)
+})
+test("launch ranking: scoreEntry match tiers and boost", () => {
+    const app = (name, extra = {}) => ({
+        name, fname: L.fold(name),
+        fkeywords: L.fold(extra.keywords || ""), fgeneric: L.fold(extra.generic || ""),
+        fcomment: L.fold(extra.comment || ""), fcategories: L.fold(extra.categories || "")
+    })
+    const hit = (e, q, boost = 0) => L.scoreEntry(e, q, boost)
+    assert.deepEqual(hit(app("Code"), "code"), { score: 1000, reason: "" })
+    assert.deepEqual(hit(app("Code OSS"), "code"), { score: 500, reason: "" })
+    assert.deepEqual(hit(app("My Code"), "code"), { score: 300, reason: "" })
+    assert.deepEqual(hit(app("foo-bar"), "bar"), { score: 300, reason: "" })
+    assert.deepEqual(hit(app("VSCode"), "code"), { score: 100, reason: "" })
+    assert.deepEqual(hit(app("Foo Bar"), "fb"), { score: 37, reason: "" })
+    assert.deepEqual(hit(app("x"), "o"), { score: 0, reason: "" })
+    assert.deepEqual(hit(app("Code"), "o"), { score: 100, reason: "" })
+    assert.deepEqual(hit(app("Code"), "code", 300), { score: 1300, reason: "" })
+    assert.deepEqual(hit(app("x", { keywords: "keyboard" }), "key"), { score: 60, reason: "keyword" })
+    assert.deepEqual(hit(app("x", { generic: "browser" }), "bro"), { score: 50, reason: "generic" })
+    assert.deepEqual(hit(app("x", { comment: "web browser" }), "web"), { score: 20, reason: "comment" })
+    assert.deepEqual(hit(app("x", { categories: "Network" }), "net"), { score: 10, reason: "category" })
+    assert.deepEqual(hit(app("x"), "zz", 500), { score: 0, reason: "" })
+    // Folded name "đ" matches "d" through fname.
+    assert.equal(hit(app("Đường"), "duong").score, 1000)
+})
+test("launch ranking: homeSections splits most used, recent, rest", () => {
+    const entries = ["Zen", "Vesktop", "Ferdium", "DBeaver", "Chrome", "Kitty", "Zed"]
+        .map(name => ({ id: name.toLowerCase(), name }))
+    const counts = { zen: 7, vesktop: 32, ferdium: 13, dbeaver: 10 }
+    const recentMap = { zen: 500, kitty: 400, vesktop: 300, chrome: 100, ferdium: 200 }
+    const h = L.homeSections(entries, counts, recentMap, 2)
+    assert.deepEqual(h.mostUsed.map(e => e.id), ["vesktop", "ferdium"])
+    assert.deepEqual(h.recent.map(e => e.id), ["zen", "kitty"])
+    assert.deepEqual(h.rest.map(e => e.id), ["chrome", "dbeaver", "zed"])
+    // First launch: no counts, recent still surfaces, rest is the remainder.
+    const fresh = L.homeSections(entries, {}, { kitty: 10, zen: 20 }, 8)
+    assert.deepEqual(fresh.mostUsed, [])
+    assert.deepEqual(fresh.recent.map(e => e.id), ["zen", "kitty"])
+    assert.equal(fresh.rest.length, 5)
+    // Equal counts break by last-used time, then name.
+    const tie = L.homeSections(
+        [{ id: "b", name: "Beta" }, { id: "a", name: "Alpha" }, { id: "c", name: "Cee" }],
+        { a: 5, b: 5, c: 5 }, { a: 100, b: 200 }, 8)
+    assert.deepEqual(tie.mostUsed.map(e => e.id), ["b", "a", "c"])
+    // No entries repeated across sections.
+    const ids = [...h.mostUsed, ...h.recent, ...h.rest].map(e => e.id)
+    assert.equal(new Set(ids).size, entries.length)
+    // Default limit caps Most used at 8; limit 0 keeps everything in Apps.
+    const many = Array.from({ length: 10 }, (_, i) => ({ id: "app" + i, name: "App " + i }))
+    const manyCounts = Object.fromEntries(many.map(e => [e.id, 1]))
+    assert.equal(L.homeSections(many, manyCounts, {}).mostUsed.length, 8)
+    const none = L.homeSections(entries, counts, recentMap, 0)
+    assert.equal(none.mostUsed.length, 0)
+    assert.equal(none.recent.length, 0)
+    assert.equal(none.rest.length, entries.length)
+    // Inputs are not mutated.
+    const before = entries.map(e => e.id)
+    L.homeSections(entries, counts, recentMap, 2)
+    assert.deepEqual(entries.map(e => e.id), before)
+    // Object.prototype keys work as app ids and are not dropped.
+    const protoEntries = [
+        { id: "constructor", name: "Constructor" },
+        { id: "toString", name: "ToString" },
+        { id: "__proto__", name: "Proto" }
+    ]
+    const protoCounts = JSON.parse('{"constructor": 2, "__proto__": 3}')
+    const protoRecent = JSON.parse('{"toString": 50}')
+    const ph = L.homeSections(protoEntries, protoCounts, protoRecent, 8)
+    assert.deepEqual(ph.mostUsed.map(e => e.id), ["__proto__", "constructor"])
+    assert.deepEqual(ph.recent.map(e => e.id), ["toString"])
+    assert.deepEqual(ph.rest, [])
+    assert.equal(L.own({ constructor: 1 }, "toString"), undefined)
 })
 
 // ── TodoLogic ──
