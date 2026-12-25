@@ -4,11 +4,13 @@ import QtQuick.Layouts
 import qs.common
 
 // Bar widget: bug glyph + number of Zalo Triage tickets waiting for a check.
-// Red while there are bugs; click opens the review app, right-click refreshes.
+// Red while there are bugs; click opens/focuses the review app, right-click refreshes.
 Item {
     id: root
     property Theme theme: ThemeStore
     property var dataSource: null
+    readonly property string openScript: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config")
+        + "/quickshell/scripts/zalo-triage-open.sh"
 
     readonly property int bugs: dataSource ? dataSource.bug : 0
     readonly property bool connected: dataSource ? dataSource.ok : false
@@ -69,7 +71,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: mouse => {
             if (mouse.button === Qt.LeftButton)
-                Quickshell.execDetached(["xdg-open", "https://zalo-triage.test/"])
+                Quickshell.execDetached([root.openScript])
             else if (mouse.button === Qt.RightButton && root.dataSource)
                 root.dataSource.refresh()
         }
