@@ -47,8 +47,9 @@ up to whole numbers.
 - **Attribute:** `need >= max(0, requirement - (current_total - current_item_value))`.
 - **Elemental resistance:** use uncapped current = `75 + overcap` (or missing value);
   subtract current item's contribution; `hard_min = max(0, 75 - remaining)`.
-  If affordable, set an overcap target (`+30` desired) as a second floor, but do
-  not make the hard cap depend on it.
+  If affordable, set an overcap target (`+25` desired; configurable) as a second
+  floor (`target = max(0, 100 - remaining)`), but do not make the hard cap depend
+  on it.
 - **Chaos resistance / other caps:** same rule.
 - **Spirit:** if removing the item loses Spirit, set the new item's minimum Spirit
   to cover the lost amount; reject bundles with Spirit below what the active skills need.
@@ -60,6 +61,37 @@ up to whole numbers.
 - **Base/category:** use exact slot/category; jewels and rings need explicit slot
   names (`Jewel <nodeId>`, `Ring 1`, `Ring 2`). Keep explicit mods additive across
   slots; do not assume a stat on one item can cover another slot unless verified.
+
+## Step 1.5 — rank mod impact before searching
+
+Run one local PoB2 stat-weight computation per target slot before writing the
+shopping list. This ranks which tradeable mods actually move the chosen objective;
+it is local math, not a Trade2 search.
+
+```bash
+poe2 pob weights \
+  --slot <build-slot> \
+  --equip-slot <slot> \
+  --objective <balanced|dps|ehp> \
+  --json \
+  > /tmp/opencode/poe2-weights-<slot>.json
+```
+
+- Read `weights[]`; sort by `weight` descending (also inspect `dps_per_unit` /
+  `ehp_per_unit` and `roll_min`/`roll_max`). Keep the top 2–3 legal, tradeable
+  stats for that slot. Use `dps` for DPS goals, `ehp` for defense, `balanced` for
+  mixed/EV+ES goals.
+- Priority order for every search:
+  1. **Hard survival/requirements** from Step 1 (attrs, 75% caps, Spirit,
+     req-level, DPS-loss cap).
+  2. **Highest-impact mods** from the weight ranking: add 1–2 as explicit `stats`
+     floors when they are must-have, or as soft `--weight` preferences when using
+     direct CLI flags. Use the exact stat label/ID shown in the weights JSON.
+  3. **Roll quality / price** (value), then rarity/luxury stats.
+- Never lower a hard constraint to chase a high weight. Do not rerun weights
+  during search retries or per candidate.
+- If a top weight is not applicable to the slot/base/tag, drop it and use the next
+  valid weight; do not loop.
 
 ## Step 2 — one combined shopping-list search
 
@@ -168,5 +200,8 @@ Compact report only:
 - If the user has a total budget across slots, pass per-entry `max_price` values
   that sum to the cap, or use `poe2 trade plan --offers <shortlist.json>` once
   after shortlisting.
+- If the user changes priority (DPS/EHP/balanced) or asks for a different res
+  overcap target (default here `+25`), rerun only the relevant `pob weights` and
+  one search; do not redo the whole flow.
 - If no result passes after the retry, say which constraint caused the empty
   set and ask one focused question; do not run exploratory passes.
