@@ -325,6 +325,7 @@ ShellRoot {
                     netDataSource: dp.netData
                     weatherDataSource: dp.weatherData
                     todoDataSource: dp.todoData
+                    zaloDataSource: dp.zaloData
                     volumeDataSource: dp.volumeData
                     batteryDataSource: dp.batteryData
                     healthDataSource: dp.healthData

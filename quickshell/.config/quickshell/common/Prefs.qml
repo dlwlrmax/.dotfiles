@@ -43,6 +43,7 @@ QtObject {
         { key: "stats",    label: "CPU / RAM / network" },
         { key: "weather",  label: "Weather" },
         { key: "todo",     label: "Todo list" },
+        { key: "zalo",     label: "Zalo Triage bugs" },
         { key: "volume",   label: "Volume" },
         { key: "phone",    label: "Phone (KDE Connect)" },
         { key: "battery",  label: "Low battery alerts" },

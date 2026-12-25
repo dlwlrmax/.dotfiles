@@ -21,6 +21,7 @@ Item {
     property alias wallpaperData: wallpaperData
     property alias todoData: todoData
     property alias larkData: larkData
+    property alias zaloData: zaloData
 
     // Set by Hyprland's gaming profile (hypr lua/gaming.lua via `qs ipc call
     // gaming set`). While true: no popups on the game's monitor (chimes still
@@ -44,5 +45,6 @@ Item {
     WallpaperData { id: wallpaperData; theme: root.theme }
     TodoData { id: todoData; theme: root.theme }
     LarkData { id: larkData; theme: root.theme; todoData: todoData }
+    ZaloTriageData { id: zaloData }
     HealthData { id: healthData; theme: root.theme; weather: weatherData; kde: kdeData; net: netData; cpu: cpuData }
 }

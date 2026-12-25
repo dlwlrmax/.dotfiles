@@ -11,6 +11,7 @@ import qs.cpu
 import qs.netspeed
 import qs.weather
 import qs.todo
+import qs.zalotriage
 import qs.volume
 import qs.battery
 import qs.idleinhibitor
@@ -36,6 +37,7 @@ Item {
     property var netDataSource: null
     property var weatherDataSource: null
     property var todoDataSource: null
+    property var zaloDataSource: null
     property var volumeDataSource: null
     property var batteryDataSource: null
     property var healthDataSource: null
@@ -82,6 +84,7 @@ Item {
         case "stats": return statsComp
         case "weather": return weatherComp
         case "todo": return todoComp
+        case "zalo": return zaloComp
         case "volume": return volumeComp
         case "phone": return phoneComp
         case "battery": return batteryComp
@@ -168,6 +171,21 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 dataSource: bar.todoDataSource
                 onTogglePanel: bar.togglePanel("todo", bar.centerOf(todoItem))
+            }
+        }
+    }
+
+    property Component zaloComp: Component {
+        Capsule {
+            theme: bar.theme
+            spacing: 6
+            readonly property bool shown: true
+
+            ZaloTriage {
+                id: zaloItem
+                theme: bar.theme
+                Layout.alignment: Qt.AlignVCenter
+                dataSource: bar.zaloDataSource
             }
         }
     }

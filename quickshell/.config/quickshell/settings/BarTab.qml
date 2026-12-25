@@ -18,6 +18,7 @@ ColumnLayout {
         { key: "stats",    glyph: "", label: "CPU / RAM / net",   hint: "Live system load and network rate" },
         { key: "weather",  glyph: "", label: "Weather",           hint: "Current temperature and conditions" },
         { key: "todo",     glyph: Glyphs.todo, label: "Todo list", hint: "Pending and overdue tasks" },
+        { key: "zalo",     glyph: Glyphs.bug, label: "Zalo Triage bugs", hint: "Số bug cần check từ Zalo Triage" },
         { key: "volume",   glyph: "󰕾", label: "Volume",          hint: "Output volume and mute state" },
         { key: "phone",    glyph: "", label: "Phone · KDE Connect", hint: "Phone battery and notifications" },
         { key: "battery",  glyph: "󰁺", label: "Battery alerts",    hint: "Low or charging battery warning" },
