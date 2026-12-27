@@ -13,6 +13,8 @@ Replace `<...>` before running. Do not modify the build unless the user asks.
   `poe2 pob audit --slot <build-slot> --json` and save the export.
 - **Search:** at most **2 Trade2 invocations total** (1 initial + 1 tighten/retry max).
   One invocation handles all target slots via `--shopping-list`.
+- **Reference check:** one lightweight poe.ninja lookup per upgrade request
+  (Step 0.5). It does not count against the Trade2 invocation cap.
 - **Candidate PoB verification:** **0 manual clone/equip per candidate**. Use the
   PoB2 evaluation built into `poe2 trade picks`. Run manual clone/equip **once**
   for the selected bundle only.
@@ -37,6 +39,29 @@ candidate. Read:
 
 If `trade picks` or `trade plan` can use the existing XML, pass its path directly
 via `--from-build`. Do not export again if the file exists.
+
+## Step 0.5 — poe.ninja reference builds
+
+Before searching upgrades, check how similar builds are geared. This is a
+reference for priorities, not a Trade2 search.
+
+- Check `poe2 ninja snapshots` for current league freshness, then query the same
+  league (default SC Trade), ascendancy and main skill with `poe2 ninja search`
+  / `poe2_ninja_search`.
+- If the local BuildStore has fewer than ~5 current league matches or the data is
+  stale, open the filtered live poe.ninja builds page in the real browser. Import
+  a build when detailed stats/gear are needed:
+  `poe2 ninja character <URL> --json`.
+- Pick 2–3 representative builds: current league, same ascendancy + main skill;
+  include one tanky/balanced direction (EHP/ES) and one high-DPS direction when
+  available; note CI vs Life/ES and budget tier.
+- Extract common patterns — support gems, defenses, key gear slots/uniques,
+  anoints, flasks — and compare with the player's build to choose target slots
+  and weights. Treat them as soft references; never copy an out-of-budget unique
+  or let a reference override the player's hard constraints from Step 1.
+- Save any snapshot/search/import JSON as `/tmp/opencode/poe2-ref-*.json` and
+  keep the 2–3 reference URLs. If live poe.ninja is unavailable, report that and
+  continue the upgrade search without blocking.
 
 ## Step 1 — derive hard constraints before searching
 
@@ -190,6 +215,8 @@ Compact report only:
   Spirit, requirement check.
 - Account-pinned `buy_url` + `fallback_search_url` for each Top pick; advise
   verifying the live listing before buying.
+- poe.ninja reference: 2–3 build URLs and the common pattern compared with the
+  player's build, including how it shaped upgrade priorities.
 - Alternatives only if useful (1–2 rejected options), and one note that no purchase
   or whisper was performed.
 
