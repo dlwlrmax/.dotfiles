@@ -60,6 +60,16 @@ Item {
     readonly property var items: dataSource ? dataSource.items : []
     readonly property int nowKey: dataSource ? dataSource.nowKey : 0
     readonly property int nowMinutes: dataSource ? dataSource.nowMinutes : 0
+    // Day filter (yyyymmdd) seeded from the calendar when opened from a day; 0 = all.
+    property int dayFilter: 0
+    readonly property var visibleItems: {
+        if (dayFilter === 0) return items
+        return items.filter(function (t) { return t.due_key === dayFilter && !t.done })
+    }
+
+    function dayLabel(key) {
+        return T.pad2(key % 100) + "/" + T.pad2(Math.floor(key / 100) % 100)
+    }
 
     // Id of the todo shown in the detail view, 0 = list view. The row is looked up
     // live so toggling done / external edits are reflected; a deleted row closes it.
@@ -100,8 +110,12 @@ Item {
             pending = null
         }
         if (active) {
-            list.positionViewAtBeginning()
-            Qt.callLater(function () { addBar.focusTitle() })
+            dayFilter = ShellState.todoFocusKey
+            ShellState.todoFocusKey = 0
+            Qt.callLater(function () {
+                list.positionViewAtBeginning()
+                addBar.focusTitle()
+            })
         }
     }
 
@@ -182,6 +196,19 @@ Item {
                 HoverHandler { id: syncHover }
             }
 
+            // Active day filter set from the calendar; click to clear and show all.
+            Badge {
+                visible: root.dayFilter !== 0
+                theme: root.theme
+                text: "Due " + root.dayLabel(root.dayFilter) + "  ×"
+                clr: theme.highlight
+                clickable: true
+                onClicked: {
+                    root.dayFilter = 0
+                    ShellState.todoFocusKey = 0
+                }
+            }
+
             Badge {
                 theme: root.theme
                 text: root.dataSource ? root.dataSource.pendingCount : 0
@@ -203,7 +230,7 @@ Item {
                 spacing: 2
                 boundsBehavior: Flickable.StopAtBounds
                 // Local todos, then the ones mirroring a Lark task / order (see groupTodos).
-                model: T.groupTodos(root.items)
+                model: T.groupTodos(root.visibleItems)
 
                 ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
@@ -247,7 +274,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 visible: list.count === 0
-                text: "Nothing to do"
+                text: root.dayFilter !== 0 ? "No todo due this day" : "Nothing to do"
                 color: theme.subtext0
                 font.pixelSize: theme.fontSize
                 font.family: theme.fontUi
@@ -264,12 +291,17 @@ Item {
             nowMinutes: root.nowMinutes
             onSubmitted: (title, content, dueKey, dueMinutes) => {
                 if (root.dataSource) root.dataSource.add(title, content, dueKey, dueMinutes)
+                // Keep a new todo visible under a day filter: clear the filter
+                // unless the todo was explicitly given the filtered day.
+                if (root.dayFilter !== 0 && dueKey !== root.dayFilter) root.dayFilter = 0
             }
             onLarkRequested: (title, content, dueKey, dueMinutes) => {
                 if (!root.larkReady) return
                 root.larkSent = false
+                // A day-filtered view implies the filtered date when no due was chosen.
+                var effectiveDue = dueKey ?? (root.dayFilter !== 0 ? root.dayFilter : null)
                 root.pending = { title: title, content: T.normalizeContent(content),
-                                 dueKey: dueKey, dueMinutes: dueMinutes }
+                                 dueKey: effectiveDue, dueMinutes: dueMinutes }
                 larkPicker.open()
             }
         }

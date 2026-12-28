@@ -22,6 +22,11 @@ QtObject {
     property string linkUrl: ""
     property var linkBrowsers: []
 
+    // One-shot seed for the launcher: window-title click opens the window list (`@`).
+    property string launcherSeed: ""
+    // Todo panel day filter (yyyymmdd) set when opening a day from the calendar; 0 = all.
+    property int todoFocusKey: 0
+
     // True if popups/tooltips should stay off the given screen (QScreen/monitor name).
     function quietOn(screenName) {
         return gamingMonitor === "*" || (gamingMonitor !== "" && gamingMonitor === screenName)

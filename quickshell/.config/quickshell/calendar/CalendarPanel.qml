@@ -22,6 +22,16 @@ Item {
         for (var i = 0; i < keys.length; i++) set[keys[i]] = true
         return set
     }
+    // Open todo count per day key (yyyymmdd) and day keys with an overdue open todo;
+    // supplied by the host like markedKeys.
+    property var todoCounts: ({})
+    property var overdueKeys: []
+    readonly property var overdueSet: {
+        var set = {}
+        var keys = overdueKeys || []
+        for (var i = 0; i < keys.length; i++) set[keys[i]] = true
+        return set
+    }
 
     property date today: new Date()
     readonly property int todayKey: Cal.keyOf(today)
@@ -47,6 +57,18 @@ Item {
     readonly property var infoParts: selStart === 0 ? Cal.describeParts(todayKey, todayKey)
         : selEnd === 0 ? Cal.describeParts(selStart, todayKey)
         : Cal.describeRangeParts(selStart, selEnd)
+
+    // Footer todo shortcut target: selected single day, else today; 0 for a range.
+    readonly property int selectedKey: selStart === 0 ? todayKey : (selEnd === 0 ? selStart : 0)
+    readonly property int selectedTodoCount: {
+        if (selectedKey === 0) return 0
+        var c = (todoCounts || {})[selectedKey]
+        return c ? c : 0
+    }
+
+    function dateLabel(key) {
+        return ("0" + (key % 100)).slice(-2) + "/" + ("0" + (Math.floor(key / 100) % 100)).slice(-2)
+    }
 
     // Badge color per info-segment kind.
     function badgeColor(kind) {
@@ -258,6 +280,7 @@ Item {
                                 selStart: root.selStart
                                 selEnd: root.selEnd
                                 markedSet: root.markedSet
+                                overdueSet: root.overdueSet
                                 calLocale: root.calLocale
                                 onDayClicked: key => root.pick(key)
                                 onTitleClicked: root.zoomMonth = index
@@ -281,6 +304,7 @@ Item {
                     selStart: root.selStart
                     selEnd: root.selEnd
                     markedSet: root.markedSet
+                    overdueSet: root.overdueSet
                     calLocale: root.calLocale
                     onDayClicked: key => root.pick(key)
 
@@ -333,6 +357,29 @@ Item {
                     }
                 }
             }
+        }
+
+        // Open-todo shortcut for the selected day (today when nothing is selected).
+        RowLayout {
+            visible: root.selectedKey !== 0 && root.selectedTodoCount > 0
+            Layout.fillWidth: true
+            Layout.preferredHeight: 22
+            spacing: 0
+
+            Badge {
+                theme: root.theme
+                pixelSize: theme.fontSize - 1
+                implicitHeight: 22
+                text: Glyphs.todo + "  " + root.selectedTodoCount + " todo · " + root.dateLabel(root.selectedKey)
+                clr: root.overdueSet[root.selectedKey] === true ? theme.red : theme.green
+                clickable: true
+                onClicked: {
+                    ShellState.todoFocusKey = root.selectedKey
+                    Panels.toggle("todo", Panels.screenName, 0)
+                }
+            }
+
+            Item { Layout.fillWidth: true }
         }
     }
 }

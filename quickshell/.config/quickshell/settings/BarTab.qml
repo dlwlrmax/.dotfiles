@@ -24,7 +24,11 @@ ColumnLayout {
         { key: "battery",  glyph: "󰁺", label: "Battery alerts",    hint: "Low or charging battery warning" },
         { key: "idle",     glyph: "󰈈", label: "Stay awake",       hint: "Idle inhibitor toggle" },
         { key: "tray",     glyph: "\uf00a", label: "System tray",  hint: "StatusNotifier tray icons" },
-        { key: "controls", glyph: "\udb81\udc93", label: "Settings", hint: "Quick access button on bar" }
+        { key: "controls", glyph: "\udb81\udc93", label: "Settings", hint: "Quick access button on bar" },
+        { key: "launcher", glyph: "\uf002", label: "Launcher", hint: "App launcher button (off by default)" },
+        { key: "clipboard", glyph: "\uf0c5", label: "Clipboard", hint: "Clipboard history button (off by default)" },
+        { key: "power", glyph: "\uf011", label: "Power", hint: "Power menu button (off by default)" },
+        { key: "privacy", glyph: "\udb80\udf6c", label: "Mic / camera", hint: "Appears while mic is muted/in use or camera is active" }
     ]
 
     readonly property int shownCount: {
@@ -163,7 +167,7 @@ ColumnLayout {
     SettingsSection {
         theme: root.theme
         title: "Bar widgets"
-        note: "Toggle a widget to show or hide it. Use the arrows to change its left-to-right order in the bar."
+        note: "Toggle a widget to show or hide it. Drag widgets on the bar (grip on hover) or use the arrows to reorder."
 
         actions: ChoiceChip {
             theme: root.theme

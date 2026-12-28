@@ -49,16 +49,33 @@ QtObject {
         { key: "battery",  label: "Low battery alerts" },
         { key: "controls", label: "Settings button" },
         { key: "idle",     label: "Stay-awake toggle" },
-        { key: "tray",     label: "System tray" }
+        { key: "tray",     label: "System tray" },
+        { key: "launcher", label: "Launcher button" },
+        { key: "clipboard", label: "Clipboard button" },
+        { key: "power",    label: "Power menu button" },
+        { key: "privacy",  label: "Mic / camera indicator" }
     ]
+
+    // Optional shortcuts stay off the bar until the user turns them on.
+    readonly property var optionalBarKeys: ["launcher", "clipboard", "power"]
 
     property bool _loaded: false
 
-    function show(key) { return !hidden[key] }
+    function isOptionalBarKey(key) { return optionalBarKeys.indexOf(key) >= 0 }
+
+    function show(key) {
+        if (hidden[key] !== undefined) return hidden[key] === false
+        return !isOptionalBarKey(key)
+    }
 
     function setShown(key, shown) {
         var h = Object.assign({}, hidden)
-        if (shown) delete h[key]; else h[key] = true
+        var opt = isOptionalBarKey(key)
+        if (shown) {
+            if (opt) h[key] = false; else delete h[key]
+        } else {
+            if (opt) delete h[key]; else h[key] = true
+        }
         hidden = h
         save()
     }
@@ -66,8 +83,12 @@ QtObject {
     function setAllShown(shown) {
         var h = Object.assign({}, hidden)
         for (var i = 0; i < barItems.length; i++) {
-            if (shown) delete h[barItems[i].key]
-            else h[barItems[i].key] = true
+            var k = barItems[i].key
+            if (shown) {
+                if (isOptionalBarKey(k)) h[k] = false; else delete h[k]
+            } else {
+                if (isOptionalBarKey(k)) delete h[k]; else h[k] = true
+            }
         }
         hidden = h
         save()
@@ -88,6 +109,13 @@ QtObject {
     function setBarOrder(order) {
         barOrder = BarOrder.normalize(order, barItems)
         save()
+    }
+
+    function reorderBarWidget(key, targetKey, after) {
+        var current = resolvedBarOrder()
+        var next = BarOrder.reorder(current, key, targetKey, after)
+        if (next.join("\u0000") === current.join("\u0000")) return
+        setBarOrder(next)
     }
 
     function resetBarOrder() {

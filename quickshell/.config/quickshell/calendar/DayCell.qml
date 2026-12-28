@@ -26,6 +26,8 @@ Item {
     readonly property bool hovered: ma.containsMouse
     // Open todo due this day (one dot however many; filler cells never marked).
     readonly property bool hasTodo: !other && view.markedSet[key] === true
+    // At least one open todo due this day is already past its due time.
+    readonly property bool hasOverdue: !other && view.overdueSet[key] === true
 
     readonly property color numberColor: isToday ? theme.base
         : selected ? theme.text
@@ -97,7 +99,7 @@ Item {
                     width: 4
                     height: 4
                     radius: 2
-                    color: cell.theme.green
+                    color: cell.hasOverdue ? cell.theme.red : cell.theme.green
                 }
             }
         }
@@ -147,7 +149,7 @@ Item {
                 width: 5
                 height: 5
                 radius: 2.5
-                color: cell.theme.green
+                color: cell.hasOverdue ? cell.theme.red : cell.theme.green
             }
 
             // lunar day (d/m on the first of a lunar month)

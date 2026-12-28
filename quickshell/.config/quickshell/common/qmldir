@@ -28,3 +28,4 @@ singleton SyncRunner 1.0 SyncRunner.qml
 singleton BackupRunner 1.0 BackupRunner.qml
 Spinner 1.0 Spinner.qml
 WheelScroll 1.0 WheelScroll.qml
+BarAction 1.0 BarAction.qml

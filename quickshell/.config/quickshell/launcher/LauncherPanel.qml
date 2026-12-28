@@ -646,6 +646,12 @@ Item {
         _browseDir = "\u0000"
         loadRecent()
         loadEntries()
+        // Window-title click seeds `@` to open the window list directly.
+        if (ShellState.launcherSeed !== "") {
+            var seed = ShellState.launcherSeed
+            ShellState.launcherSeed = ""
+            picker.query = seed
+        }
         rebuild()
         Qt.callLater(function () { picker.focusSearch() })
     }

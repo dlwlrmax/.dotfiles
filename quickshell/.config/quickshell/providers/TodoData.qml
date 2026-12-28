@@ -30,6 +30,29 @@ Item {
     }
     // Open dated todos' day keys, for calendar markers.
     readonly property var markedKeys: T.markedKeys(items)
+    // Open dated todos past due, unique sorted day keys (calendar markers turn red).
+    readonly property var overdueKeys: {
+        var seen = {}, out = []
+        for (var i = 0; i < items.length; i++) {
+            var t = items[i]
+            if (T.isOverdue(t, nowKey, nowMinutes) && !seen[t.due_key]) {
+                seen[t.due_key] = true
+                out.push(t.due_key)
+            }
+        }
+        return out.sort(function (a, b) { return a - b })
+    }
+    // Open dated todos per due day key: {yyyymmdd: count}, for calendar day counts.
+    readonly property var todoCountsByDay: {
+        var counts = {}
+        for (var i = 0; i < items.length; i++) {
+            var t = items[i]
+            if (!T.isOpenDated(t)) continue
+            var k = t.due_key
+            counts[k] = (counts[k] || 0) + 1
+        }
+        return counts
+    }
 
     function _refreshNow() {
         var d = new Date()

@@ -42,6 +42,12 @@ Item {
     property var volumeDataSource: null
     property var batteryDataSource: null
     property var healthDataSource: null
+    // On-bar widget reorder (drag the little grip that appears at the top of a
+    // hovered right-island widget).
+    property string dragKey: ""
+    property string dropKey: ""
+    property bool dropAfter: false
+    property real dropX: 0
     // CPU/RAM/net stats only on the primary screen; secondary bars stay quiet.
     property bool showStats: true
     // Compact (<1400): tray moves into the centre island, media loses its %,
@@ -88,7 +94,51 @@ Item {
         if (!Prefs.show(key)) return false
         if (key === "mpris") return MediaInfo.active !== null
         if (key === "battery") return bar.batteryDataSource ? !!bar.batteryDataSource.attention : false
+        if (key === "privacy") return bar.privacyActive()
         return true
+    }
+
+    function privacyActive() {
+        var v = bar.volumeDataSource
+        return !!v && (v.micMuted || v.micInUse || v.cameraInUse)
+    }
+
+    function startWidgetDrag(key) {
+        dragKey = key
+        dropKey = ""
+        dropAfter = false
+        dropX = 0
+    }
+
+    function updateWidgetDrag(x) {
+        if (dragKey === "") return
+        var target = ""
+        var after = false
+        var targetItem = null
+        for (var i = 0; i < rightSection.children.length; i++) {
+            var c = rightSection.children[i]
+            if (!c.isWidgetSlot || !c.visible || c.key === dragKey) continue
+            if (x < c.x + c.width / 2) {
+                target = c.key; after = false; targetItem = c
+                break
+            }
+            target = c.key; after = true; targetItem = c
+        }
+        dropKey = target
+        dropAfter = after
+        dropX = targetItem ? targetItem.x + (after ? targetItem.width : 0) : 0
+    }
+
+    function finishWidgetDrag() {
+        var from = dragKey
+        var to = dropKey
+        var after = dropAfter
+        dragKey = ""; dropKey = ""; dropAfter = false; dropX = 0
+        if (from !== "" && to !== "") Prefs.reorderBarWidget(from, to, after)
+    }
+
+    function cancelWidgetDrag() {
+        dragKey = ""; dropKey = ""; dropAfter = false; dropX = 0
     }
 
     // Group boundaries used to place hairlines between visible right widgets.
@@ -96,6 +146,8 @@ Item {
         mpris: "media", stats: "stats",
         weather: "status", todo: "status", zalo: "status",
         volume: "power", phone: "power", battery: "power", idle: "power",
+        launcher: "quick", clipboard: "quick", power: "quick",
+        privacy: "privacy",
         tray: "tray"
     })
 
@@ -141,6 +193,10 @@ Item {
         case "idle": return idleComp
         case "controls": return controlsComp
         case "tray": return trayComp
+        case "launcher": return launcherComp
+        case "clipboard": return clipboardComp
+        case "power": return powerComp
+        case "privacy": return privacyComp
         }
         return null
     }
@@ -223,7 +279,10 @@ Item {
             readonly property bool shown: true
             theme: bar.theme
             dataSource: bar.todoDataSource
-            onTogglePanel: bar.togglePanel("todo", bar.centerOf(todoItem))
+            onTogglePanel: {
+                ShellState.todoFocusKey = 0
+                bar.togglePanel("todo", bar.centerOf(todoItem))
+            }
         }
     }
 
@@ -281,6 +340,50 @@ Item {
             hasErrors: !!bar.healthDataSource && bar.healthDataSource.hasErrors
             theme: bar.theme
             onTogglePanel: bar.togglePanel("settings", bar.centerOf(controlsItem))
+        }
+    }
+
+    property Component launcherComp: Component {
+        BarAction {
+            id: launcherAction
+            readonly property bool shown: true
+            theme: bar.theme
+            glyph: "\uf002"   // nf-fa-search
+            tip: "Launcher"
+            onClicked: {
+                ShellState.launcherSeed = ""
+                bar.togglePanel("launcher", bar.centerOf(launcherAction))
+            }
+        }
+    }
+
+    property Component clipboardComp: Component {
+        BarAction {
+            id: clipboardAction
+            readonly property bool shown: true
+            theme: bar.theme
+            glyph: "\uf0c5"   // nf-fa-clipboard
+            tip: "Clipboard history"
+            onClicked: bar.togglePanel("clipboard", bar.centerOf(clipboardAction))
+        }
+    }
+
+    property Component powerComp: Component {
+        BarAction {
+            id: powerAction
+            readonly property bool shown: true
+            theme: bar.theme
+            glyph: "\uf011"   // nf-fa-power_off
+            tip: "Power menu"
+            onClicked: bar.togglePanel("power", bar.centerOf(powerAction))
+        }
+    }
+
+    property Component privacyComp: Component {
+        PrivacyWidget {
+            id: privacyWidget
+            theme: bar.theme
+            dataSource: bar.volumeDataSource
         }
     }
 
@@ -364,6 +467,12 @@ Item {
                 maxTextWidth: bar.narrow ? 0 : Math.max(0, bar.leftCap - 24
                     - workspaces.width - (2 * bar.leftSpacing + 1) - 21)
                 Layout.alignment: Qt.AlignVCenter
+                onClicked: {
+                    var scr = bar.QsWindow.window && bar.QsWindow.window.screen
+                        ? bar.QsWindow.window.screen.name : ""
+                    ShellState.launcherSeed = Panels.isOpen("launcher", scr) ? "" : "@"
+                    bar.togglePanel("launcher", bar.centerOf(windowTitle))
+                }
             }
 
             Separator {
@@ -465,16 +574,21 @@ Item {
                     readonly property real contentWidth: widgetLoader.item ? widgetLoader.item.implicitWidth : 0
                     readonly property real contentHeight: widgetLoader.item ? widgetLoader.item.implicitHeight : 0
 
+                    readonly property bool isWidgetSlot: true
+
                     visible: wanted
                     implicitWidth: sepSpace + contentWidth
                     implicitHeight: Math.max(contentHeight, showSep ? (bar.compact ? 14 : 16) : 0)
 
                     Layout.alignment: Qt.AlignVCenter
+                    Layout.fillHeight: true
                     Layout.fillWidth: isMprisWidget && !bar.narrow
                     Layout.minimumWidth: isMprisWidget && !bar.narrow ? sepSpace + 60 : implicitWidth
                     Layout.preferredWidth: isMprisWidget && !bar.narrow ? sepSpace + 180 : implicitWidth
                     Layout.maximumWidth: isMprisWidget && !bar.narrow ? 9999 : implicitWidth
                     Layout.preferredHeight: implicitHeight
+
+                    HoverHandler { id: slotHover }
 
                     Separator {
                         visible: rightSlot.showSep
@@ -500,6 +614,62 @@ Item {
 
                         onLoaded: if (rightSlot.key === "weather") bar.weatherWidget = item
                         onItemChanged: if (rightSlot.key === "weather") bar.weatherWidget = item
+                    }
+
+                    // Tiny hover grip at the top edge: drag to reorder this widget.
+                    Item {
+                        id: dragGrip
+                        visible: rightSlot.wanted && (slotHover.hovered || bar.dragKey === rightSlot.key)
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: 0
+                        width: 28
+                        height: 7
+                        z: 20
+
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.top: parent.top
+                            anchors.topMargin: 1
+                            width: 16
+                            height: 3
+                            radius: 1.5
+                            color: bar.dragKey === rightSlot.key ? bar.theme.blue : bar.theme.overlay0
+                            opacity: bar.dragKey === rightSlot.key ? 0.95 : 0.7
+                        }
+
+                        MouseArea {
+                            id: gripMa
+                            property bool dragStarted: false
+                            property real pressX: 0
+                            property real pressY: 0
+                            anchors.fill: parent
+                            cursorShape: Qt.SizeHorCursor
+                            preventStealing: true
+                            onPressed: mouse => {
+                                mouse.accepted = true
+                                pressX = mouse.x
+                                pressY = mouse.y
+                                dragStarted = false
+                            }
+                            onPositionChanged: mouse => {
+                                if (!pressed) return
+                                if (!dragStarted) {
+                                    if (Math.abs(mouse.x - pressX) <= 3
+                                        && Math.abs(mouse.y - pressY) <= 3) return
+                                    dragStarted = true
+                                    bar.startWidgetDrag(rightSlot.key)
+                                }
+                                bar.updateWidgetDrag(gripMa.mapToItem(rightSection, mouse.x, 0).x)
+                            }
+                            onReleased: {
+                                if (dragStarted) bar.finishWidgetDrag()
+                                dragStarted = false
+                            }
+                            onCanceled: {
+                                dragStarted = false
+                                bar.cancelWidgetDrag()
+                            }
+                        }
                     }
                 }
             }
@@ -541,6 +711,17 @@ Item {
                 Layout.preferredWidth: contentWidth
                 Layout.preferredHeight: contentHeight
             }
+        }
+
+        Rectangle {
+            visible: bar.dragKey !== "" && bar.dropKey !== ""
+            x: rightSection.x + bar.dropX
+            y: (rightIsland.height - height) / 2
+            width: 2
+            height: 22
+            radius: 1
+            color: bar.theme.blue
+            z: 30
         }
     }
 }

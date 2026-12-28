@@ -47,11 +47,11 @@ Item {
         visible: root.notifCount > 0
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.topMargin: 0
-        anchors.rightMargin: 0
-        width: 5
-        height: 5
-        radius: 2.5
+        anchors.topMargin: 1
+        anchors.rightMargin: 2
+        width: 8
+        height: 8
+        radius: 4
         color: root.theme.red
         border.width: 1.5
         border.color: root.theme.dotRing

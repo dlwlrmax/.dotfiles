@@ -24,10 +24,74 @@ Item {
     readonly property var source: Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio
         ? Pipewire.defaultAudioSource : (_inputs.length > 0 ? _inputs[0] : null)
     readonly property bool micMuted: source && source.audio ? source.audio.muted : false
+    // A capturing application stream (Zalo/Lark/browser call, recorder) is live.
+    readonly property var _micStreams: Pipewire.nodes.values.filter(function (n) {
+        var p = n.properties || {}
+        return n.isStream && p["media.class"] === "Stream/Input/Audio"
+            && p["pulse.corked"] !== "true"
+    })
+    readonly property bool micInUse: _micStreams.length > 0
     PwObjectTracker { objects: [volumeData.source] }
     function toggleMic() {
         if (source && source.audio) source.audio.muted = !source.audio.muted
     }
+
+    // Camera privacy indicator: watches open handles (fuser/lsof) while a
+    // /dev/video* device exists. Re-probes presence periodically for hotplug;
+    // when no camera exists the usage poll timer stops and no usage check runs.
+    property bool cameraSupported: false
+    property bool cameraInUse: false
+    Process {
+        id: cameraProbe
+        command: ["bash", "-c", "ls /dev/video* 2>/dev/null | head -1"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (this.text.trim() !== "") {
+                    volumeData.cameraSupported = true
+                    if (!cameraCheck.running) cameraCheck.running = true
+                    cameraTimer.running = true
+                } else {
+                    volumeData.cameraSupported = false
+                    volumeData.cameraInUse = false
+                    cameraTimer.running = false
+                }
+            }
+        }
+    }
+    Timer {
+        id: cameraProbeTimer
+        interval: 5000
+        repeat: true
+        running: true
+        onTriggered: {
+            if (!volumeData.cameraSupported && !cameraProbe.running && !cameraCheck.running)
+                cameraProbe.running = true
+        }
+    }
+    Timer {
+        id: cameraTimer
+        interval: 5000
+        repeat: true
+        running: false
+        onTriggered: if (volumeData.cameraSupported && !cameraCheck.running) cameraCheck.running = true
+    }
+    Process {
+        id: cameraCheck
+        command: ["bash", "-c", "found=0; for d in /dev/video*; do [ -e \"$d\" ] || continue; found=1; if command -v fuser >/dev/null 2>&1 && timeout 2 fuser \"$d\" >/dev/null 2>&1; then echo yes; exit 0; fi; if command -v lsof >/dev/null 2>&1 && timeout 2 lsof -t \"$d\" >/dev/null 2>&1; then echo yes; exit 0; fi; done; if [ \"$found\" = 1 ]; then echo no; else echo none; fi"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var r = this.text.trim()
+                if (r === "none") {
+                    volumeData.cameraSupported = false
+                    volumeData.cameraInUse = false
+                    cameraTimer.running = false
+                } else {
+                    volumeData.cameraInUse = r === "yes"
+                }
+            }
+        }
+    }
+    Component.onCompleted: cameraProbe.running = true
     // Last known default sink name. Only updated with non-empty names so a
     // transient null during a switch doesn't look like a change.
     property string defaultSink: ""
