@@ -30,7 +30,7 @@ Item {
 
     readonly property real maxHeight: {
         var scr = root.QsWindow.window ? root.QsWindow.window.screen : null
-        return Math.min(820, scr ? scr.height - theme.barHeight - 32 : 820)
+        return Math.min(820, scr ? scr.height - theme.barHeight - theme.barPanelGap - 32 : 820)
     }
 
     clip: true

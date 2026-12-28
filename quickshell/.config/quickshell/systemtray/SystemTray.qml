@@ -6,7 +6,7 @@ import qs.common
 
 RowLayout {
     id: trayContainer
-    spacing: 3
+    spacing: 5
     // Never squeeze: shrinking boxes below image size causes visual overlap.
     // Deficit is absorbed by mpris (fillWidth) upstream in Bar.qml.
     Layout.minimumWidth: trayContainer.implicitWidth
@@ -37,19 +37,19 @@ RowLayout {
     Rectangle {
         id: overflowBtn
         visible: trayContainer.hiddenCount > 0
-        implicitWidth: 25
+        implicitWidth: overflowLabel.implicitWidth
         implicitHeight: 20
-        radius: 6
-        color: overflowMouse.containsMouse ? trayContainer.theme.surface1 : trayContainer.theme.surface0
+        color: "transparent"
         opacity: overflowMouse.containsPress ? 0.55 : 1.0
         Behavior on opacity { NumberAnimation { duration: 80 } }
 
         Text {
+            id: overflowLabel
             anchors.centerIn: parent
             text: "+" + trayContainer.hiddenCount
-            color: overflowMouse.containsMouse ? trayContainer.theme.text : trayContainer.theme.subtext1
+            color: overflowMouse.containsMouse ? trayContainer.theme.text : trayContainer.theme.overlay1
             font.pixelSize: trayContainer.theme.fontSize - 2
-            font.bold: true
+            font.weight: Font.DemiBold
             font.family: trayContainer.theme.font
         }
 

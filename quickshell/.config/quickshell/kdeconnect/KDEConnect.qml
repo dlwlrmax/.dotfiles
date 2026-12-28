@@ -61,18 +61,18 @@ Item {
     // Hard containment: layout squeeze must never paint over neighbors.
     clip: true
     implicitWidth: row.implicitWidth
-    implicitHeight: row.implicitHeight + 6.5
+    implicitHeight: row.implicitHeight + 4
     Layout.alignment: Qt.AlignVCenter
     visible: Prefs.show("phone")
     opacity: anyConnected ? 1 : 0.35
 
     RowLayout {
         id: row
-        y: 4
-        spacing: 4
+        y: 2
+        spacing: 3
 
         Item {
-            implicitWidth: iconText.implicitWidth + 6
+            implicitWidth: iconText.implicitWidth + 5
             implicitHeight: iconText.implicitHeight + 4
 
             Text {
@@ -80,8 +80,8 @@ Item {
                 anchors.centerIn: parent
                 text: ""  // phone icon
                 color: theme.text
-                font.pixelSize: theme.fontSize + 4
-                font.weight: Font.Medium
+                font.pixelSize: theme.fontSize + 5
+                font.weight: Font.DemiBold
                 font.family: theme.font
             }
 
@@ -90,14 +90,14 @@ Item {
                 visible: root.unread > 0
                 anchors.top: parent.top
                 anchors.right: parent.right
-                anchors.topMargin: 2
-                anchors.rightMargin: 1
-                width: 8
-                height: 8
-                radius: 4
+                anchors.topMargin: -2
+                anchors.rightMargin: -3
+                width: 5
+                height: 5
+                radius: 2.5
                 color: theme.red
-                border.width: 1
-                border.color: theme.capsuleColor
+                border.width: 1.5
+                border.color: theme.dotRing
             }
         }
 
@@ -109,8 +109,9 @@ Item {
                      ? root.device.battery + "%" : "--")
             color: root.device ? root.batteryColor(root.device.battery) : theme.text
             font.pixelSize: theme.fontSize - 1
-            font.weight: Font.Medium
+            font.weight: Font.DemiBold
             font.family: theme.font
+            font.features: { "tnum": 1 }
 
             // Pulse while critically low and not charging.
             SequentialAnimation on opacity {
@@ -125,8 +126,8 @@ Item {
         Text {
             visible: root.connected.length > 1
             text: "+" + (root.connected.length - 1)
-            color: theme.subtext0
-            font.pixelSize: theme.fontSizeMin
+            color: theme.overlay1
+            font.pixelSize: theme.fontSize - 2
             font.family: theme.font
         }
     }

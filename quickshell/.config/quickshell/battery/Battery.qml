@@ -36,7 +36,7 @@ Item {
         Text {
             text: root.glyph()
             color: root.clr
-            font.pixelSize: theme.fontSize + 8
+            font.pixelSize: theme.fontSize + 5
             font.family: theme.font
         }
 
@@ -44,8 +44,9 @@ Item {
             text: typeof (root.dev ? root.dev.capacity : null) === "number" ? root.pct + "%" : (root.dev ? root.dev.capacity_level : "")
             color: root.clr
             font.pixelSize: theme.fontSize - 1
-            font.weight: Font.Medium
+            font.weight: Font.DemiBold
             font.family: theme.font
+            font.features: { "tnum": 1 }
         }
     }
 

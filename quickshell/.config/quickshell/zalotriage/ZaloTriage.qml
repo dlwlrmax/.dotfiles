@@ -16,7 +16,7 @@ Item {
     readonly property bool connected: dataSource ? dataSource.ok : false
     readonly property bool hasData: dataSource ? dataSource.hasData : false
     readonly property color tone: !root.connected ? root.theme.overlay0
-        : root.bugs > 0 ? root.theme.red : root.theme.subtext0
+        : root.bugs > 0 ? root.theme.red : root.theme.text
 
     clip: true
     implicitWidth: row.implicitWidth
@@ -24,20 +24,21 @@ Item {
 
     RowLayout {
         id: row
-        spacing: 3
+        spacing: 4
 
         Text {
             text: Glyphs.bug
             color: root.tone
-            font.pixelSize: root.theme.fontSize + 7
+            font.pixelSize: root.theme.fontSize + 5
             font.family: root.theme.font
             Layout.alignment: Qt.AlignVCenter
         }
 
-        Badge {
+        BarBadge {
             theme: root.theme
             text: root.hasData ? String(root.bugs) : "?"
-            clr: root.tone
+            clr: root.connected && root.bugs > 0 ? root.theme.red : root.theme.overlay0
+            textColor: root.connected && root.bugs > 0 ? root.theme.crust : root.theme.text
             Layout.alignment: Qt.AlignVCenter
         }
     }

@@ -48,7 +48,7 @@ Item {
     // Capped to the screen under the bar; the content scrolls beyond that.
     readonly property real maxHeight: {
         var scr = root.QsWindow.window ? root.QsWindow.window.screen : null
-        return Math.min(880, scr ? scr.height - theme.barHeight - 24 : 880)
+        return Math.min(880, scr ? scr.height - theme.barHeight - theme.barPanelGap - 24 : 880)
     }
 
     clip: true

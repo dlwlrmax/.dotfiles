@@ -49,26 +49,25 @@ Item {
 
     RowLayout {
         id: row
-        spacing: 3
+        spacing: 4
 
         Text {
             id: iconText
             text: root.cur ? root.cur.icon : ""
             color: root.iconClr
-            // Material weather glyphs: filled, so they read at the same weight as the other bar icons.
-            font.pixelSize: theme.fontSize + 11
+            font.pixelSize: theme.fontSize + 5
             font.family: theme.font
             Layout.alignment: Qt.AlignVCenter
-            Layout.preferredWidth: 25
+            Layout.preferredWidth: 23
             horizontalAlignment: Text.AlignHCenter
         }
 
         Text {
             id: textText
             text: root.cur ? W.temp(root.cur.temp, root.fahrenheit) + "°" : "--"
-            color: theme.subtext0
+            color: theme.text
             font.pixelSize: theme.fontSize - 1
-            font.weight: Font.Medium
+            font.weight: Font.DemiBold
             font.family: theme.font
             Layout.alignment: Qt.AlignVCenter
         }

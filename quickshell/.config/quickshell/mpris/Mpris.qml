@@ -10,8 +10,10 @@ Item {
     // First player playing a titled track, else first paused non-browser one.
     readonly property var currentPlayer: MediaInfo.active
     property real maxWidth: 200
-    // Narrow bars drop the percentage label so the track title stays readable.
+    // Compact drops the percentage label so the track title stays readable;
+    // narrow (portrait) keeps the percentage and hides the track title.
     property bool compact: false
+    property bool narrow: false
     signal togglePanel(int centerX)
 
     // Visibility is controlled by the bar Loader (via its `shown` property), not
@@ -31,14 +33,15 @@ Item {
         // row keep implicit size and paint over the Cpu widget.
         anchors.left: parent.left
         anchors.right: parent.right
-        spacing: 6
+        spacing: root.narrow ? 4 : 6
 
         Text {
             text: root.currentPlayer ? (root.currentPlayer.isPlaying ? "" : "") : ""
-            color: root.theme.mauve
+            color: root.theme.blue
             font.pixelSize: root.theme.fontSize + 5
-            font.weight: Font.Medium
+            font.weight: Font.DemiBold
             font.family: theme.font
+            Layout.alignment: Qt.AlignVCenter
         }
 
         // (NN%) of track played; hidden unless both position and length known. Ticked by MediaInfo.
@@ -47,19 +50,21 @@ Item {
             readonly property var p: root.currentPlayer
             readonly property real len: MediaInfo.trackLength(p)
             readonly property bool shown: MediaInfo.hasPosition(p) && len > 1
-            visible: shown && !root.compact
-            text: shown ?"(" + Math.min(100, Math.floor(p.position / len * 100)) + "%)" : ""
-            color: root.theme.subtext0
+            visible: shown && (!root.compact || root.narrow)
+            text: shown ? "(" + Math.min(100, Math.floor(p.position / len * 100)) + "%)" : ""
+            color: root.theme.overlay1
             font.pixelSize: root.theme.fontSize - 2
-            font.weight: Font.Medium
+            font.weight: Font.DemiBold
             font.family: theme.font
             font.features: { "tnum": 1 }
+            Layout.alignment: Qt.AlignVCenter
             // Never squeezed; the title elides instead.
             Layout.minimumWidth: implicitWidth
         }
 
         Text {
             id: trackLabel
+            visible: !root.narrow
             text: {
                 if (!root.currentPlayer) return ""
                 var artist = root.currentPlayer.trackArtist
@@ -68,17 +73,16 @@ Item {
                 return title || "Unknown"
             }
             color: root.theme.text
-            font.pixelSize: root.theme.fontSize - 2
-            font.weight: Font.Medium
+            font.pixelSize: root.compact ? 10 : root.theme.fontSize - 1
+            font.weight: Font.DemiBold
             font.family: theme.font
             elide: Text.ElideRight
-            // maxWidth budgets time + title; title takes what's left (fillWidth lets
-            // the layout shrink it, not the time, when the bar squeezes the widget).
-            Layout.maximumWidth: Math.max(40, root.maxWidth
-                - (timeLabel.visible ? timeLabel.implicitWidth + row.spacing : 0))
+            // The RowLayout knows its real width; fillWidth shrinks/elides the
+            // title naturally without a JS budget loop in Bar.qml.
             Layout.preferredWidth: implicitWidth
             Layout.minimumWidth: 0
             Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
         }
     }
 
@@ -120,7 +124,7 @@ Item {
                     text: labelTip.p ? (labelTip.p.trackTitle || "Unknown") : ""
                     color: root.theme.text
                     font.pixelSize: root.theme.fontSize
-                    font.weight: Font.Medium
+                    font.weight: Font.DemiBold
                     font.family: root.theme.font
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
@@ -173,7 +177,8 @@ Item {
             labelTip.suppressed = true
             if (!root.currentPlayer) return
             if (mouse.button === Qt.LeftButton) {
-                var textStart = (timeLabel.visible ? timeLabel : trackLabel).mapToItem(root, 0, 0).x
+                var label = timeLabel.visible ? timeLabel : trackLabel.visible ? trackLabel : null
+                var textStart = label ? label.mapToItem(root, 0, 0).x : root.width
                 if (mouse.x >= textStart) {
                     var globalPos = root.mapToItem(null, 0, 0)
                     root.togglePanel(globalPos.x + root.width / 2)

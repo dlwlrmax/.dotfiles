@@ -8,9 +8,9 @@ Rectangle {
     property real value: 0
     property color clr: theme.green
 
-    implicitWidth: 5
-    implicitHeight: 16
-    radius: 2
+    implicitWidth: 3
+    implicitHeight: 14
+    radius: 1
     color: theme.trackColor
 
     Rectangle {

@@ -5,8 +5,8 @@ Rectangle {
     id: root
     property Theme theme: ThemeStore
 
-    color: theme.surface1
+    color: theme.hairline
     width: 1
-    implicitHeight: 18
+    implicitHeight: 16
     Layout.alignment: Qt.AlignVCenter
 }

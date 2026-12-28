@@ -1,14 +1,15 @@
 import Quickshell
 import Quickshell.Hyprland._Ipc
 import QtQuick
-import QtQuick.Layouts
 import qs.common
 
-RowLayout {
+Row {
     id: root
     property Theme theme: ThemeStore
-    spacing: 8
-    Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
+    property bool iconOnly: false
+    property int maxTextWidth: 220
+    spacing: root.iconOnly ? 0 : 6
+    clip: true
 
     readonly property var tl: Hyprland.activeToplevel
     property string _activeAppId: tl?.wayland?.appId ?? tl?.class ?? ""
@@ -16,23 +17,26 @@ RowLayout {
 
     AppIcon {
         appId: root._activeAppId
-        size: 16
-        Layout.preferredWidth: 16
-        Layout.preferredHeight: 16
-        Layout.alignment: Qt.AlignVCenter
+        size: 15
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: -1
     }
 
     Text {
         id: titleText
+        visible: !root.iconOnly
         text: root.title
-        color: theme.text
-        font.pixelSize: theme.fontSize - 1
-        font.bold: true
-        font.family: theme.font
-        Layout.alignment: Qt.AlignVCenter
-        Layout.fillWidth: true
+        width: visible ? Math.max(0, root.maxTextWidth) : 0
+        color: theme.subtext1
+        font.pixelSize: 12
+        font.weight: Font.DemiBold
+        font.family: theme.fontUi
         elide: Text.ElideRight
         clip: true
+        // Optical centering: Inter's x-height mass sits ~1px low against the
+        // workspace pills / app icon at this size.
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: -0.5
     }
 
     HoverHandler { id: hover }

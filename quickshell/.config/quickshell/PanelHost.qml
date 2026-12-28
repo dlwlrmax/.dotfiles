@@ -22,7 +22,7 @@ PanelOverlay {
     screen: targetScreen
     active: Panels.isOpen(name, targetScreen.name)
     onCloseRequested: Panels.close()
-    topMargin: placement === "center" ? 0 : ThemeStore.barHeight
+    topMargin: placement === "center" ? 0 : ThemeStore.barHeight + ThemeStore.barPanelGap
     position: placement === "center" ? PanelOverlay.Position.Center
             : placement === "widget" ? PanelOverlay.Position.TopCenter
             : PanelOverlay.Position.TopRight

@@ -11,7 +11,7 @@ Rectangle {
     // Injected by Repeater. Without this declaration, delegate-site bindings
     // like `visible: index < n` do not resolve (verified on Qt 6.11).
     required property int index
-    property int boxSize: 18
+    property int boxSize: 22
     signal activated()
 
     implicitWidth: boxSize
@@ -51,12 +51,14 @@ Rectangle {
     }
 
     Image {
-        anchors.centerIn: parent
-        width: 14
-        height: 14
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: -1
+        width: 18
+        height: 18
         source: trayIcon.resolveIcon(trayIcon.modelData.icon)
-        sourceSize.width: 28
-        sourceSize.height: 28
+        sourceSize.width: 36
+        sourceSize.height: 36
         fillMode: Image.PreserveAspectFit
         asynchronous: true
         cache: true

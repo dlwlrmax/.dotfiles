@@ -21,22 +21,23 @@ Item {
 
     RowLayout {
         id: row
-        spacing: 3
+        spacing: 4
 
         Text {
             text: Glyphs.todo
-            color: root.overdue > 0 ? theme.red : theme.subtext0
-            font.pixelSize: theme.fontSize + 9
+            color: root.overdue > 0 ? theme.red : theme.green
+            font.pixelSize: theme.fontSize + 5
             font.family: theme.font
             Layout.alignment: Qt.AlignVCenter
             horizontalAlignment: Text.AlignHCenter
         }
 
-        Badge {
+        BarBadge {
             visible: root.pending > 0
             theme: root.theme
-            text: root.pending
-            clr: root.overdue > 0 ? theme.red : theme.subtext0
+            text: String(root.pending)
+            clr: root.overdue > 0 ? theme.red : theme.overlay0
+            textColor: root.overdue > 0 ? theme.crust : theme.text
             Layout.alignment: Qt.AlignVCenter
         }
     }

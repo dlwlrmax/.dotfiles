@@ -59,15 +59,18 @@ QtObject {
     // Bar-attached panels use barColor instead (see PanelBackground).
     readonly property color panelColor: Qt.rgba(base.r, base.g, base.b, 0.95)
     readonly property color panelColorSolid: Qt.rgba(base.r, base.g, base.b, 1)
-    // Bar and attached panels share this (PanelBackground, FrameCorner). Translucent so the
-    // compositor blur shows through; gaming mode turns blur off, so go near-opaque then.
-    readonly property color barColor: Qt.rgba(base.r, base.g, base.b, ShellState.gamingMonitor !== "" ? 0.97 : 0.88)
+    // Three floating bar islands: Catppuccin mantle at 86%, blur shows through.
+    // Gaming mode disables blur, so go near-opaque.
+    readonly property color barColor: Qt.rgba(mantle.r, mantle.g, mantle.b, ShellState.gamingMonitor !== "" ? 0.97 : 0.86)
+    readonly property color islandColor: barColor
+    readonly property color islandBorder: Qt.alpha(surface1, 0.55)
+    // Floating panels sit below the islands; slightly more opaque for reading.
+    readonly property color panelFloatingColor: Qt.rgba(mantle.r, mantle.g, mantle.b, ShellState.gamingMonitor !== "" ? 0.97 : 0.94)
+    readonly property color hairline: Qt.alpha(text, 0.12)
+    readonly property color dotRing: Qt.rgba(mantle.r, mantle.g, mantle.b, 0.9)
     // Dark inset behind progress/level bars.
     readonly property color trackColor: Qt.darker(surface0, 1.2)
     readonly property color trackOverlay: Qt.rgba(0, 0, 0, 0.2)
-
-    // Group background behind related bar widgets.
-    readonly property color capsuleColor: Qt.alpha(surface0, 0.55)
 
     // Green/yellow/red by load: above `crit` red, above `warn` yellow.
     function severity(value, warn, crit) {
@@ -102,8 +105,6 @@ QtObject {
     readonly property int radiusLg: 8
     readonly property int radiusXl: 12
     readonly property int panelRadius: 20
-    // Concave fillet where the bar/panel frame meets the screen or another piece.
-    readonly property int frameRadius: panelRadius
     readonly property int panelMargin: 14
     // Panel widths: small / medium / large / calendar-sized.
     readonly property int panelWidthS: 360
@@ -123,11 +124,14 @@ QtObject {
         return muted ? "󰝟" : level > 70 ? "󰕾" : level > 30 ? "󰖀" : "󰕿"
     }
 
-    // Bar height: shared by the bar window in shell.qml and every panel/OSD
-    // offset anchored below it.
-    readonly property int barHeight: 44
+    // Bar window: 6px top margin + 36px islands. Panels float 8px below it.
+    readonly property int barHeight: 42
+    readonly property int barTopMargin: 6
+    readonly property int barIslandHeight: 36
+    readonly property int barIslandRadius: 18
+    readonly property int barPanelGap: 8
     // Gap between the bar and the left/right screen edges.
-    readonly property int barInsetX: 8
+    readonly property int barInsetX: 12
 
     // ── Thresholds ──
     // Volume / OSD level thresholds and their accent colors.

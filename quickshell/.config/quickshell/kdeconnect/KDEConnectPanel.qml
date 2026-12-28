@@ -17,7 +17,7 @@ Item {
     // Capped like the notification panel: content height up to the screen under the bar.
     readonly property real maxHeight: {
         var scr = root.QsWindow.window ? root.QsWindow.window.screen : null
-        return Math.min(640, scr ? scr.height - theme.barHeight - 24 : 640)
+        return Math.min(640, scr ? scr.height - theme.barHeight - theme.barPanelGap - 24 : 640)
     }
 
     clip: true

@@ -116,7 +116,7 @@ Item {
     // capped at 640px (or the screen under the bar, if smaller); the list scrolls beyond that.
     readonly property real maxHeight: {
         var scr = root.QsWindow.window ? root.QsWindow.window.screen : null
-        return Math.min(640, scr ? scr.height - theme.barHeight - 24 : 640)
+        return Math.min(640, scr ? scr.height - theme.barHeight - theme.barPanelGap - 24 : 640)
     }
     implicitHeight: Math.min(maxHeight, 14 + panelHeader.implicitHeight + 10 + tabBar.implicitHeight + 10 + searchField.implicitHeight + 10 + contentCol.implicitHeight + 14)
 

@@ -8,18 +8,40 @@ Item {
     property Theme theme: ThemeStore
     id: root
     signal togglePanel()
-    implicitWidth: clock.implicitWidth
-    implicitHeight: clock.implicitHeight
+    implicitWidth: clockRow.implicitWidth
+    implicitHeight: clockRow.implicitHeight
 
-    Text {
-        id: clock
-        color: theme.text
-        font.pixelSize: theme.fontSize
-        font.family: theme.font
-        font.bold: true
+    readonly property var now: sysClock.date
 
-        // Ticks once a minute, aligned to the wall clock.
-        text: Qt.formatDateTime(sysClock.date, "hh:mm dd/MM")
+    function dayShort(d) {
+        return ["CN", "T2", "T3", "T4", "T5", "T6", "T7"][d.getDay()]
+    }
+
+    Row {
+        id: clockRow
+        anchors.centerIn: parent
+        spacing: 6
+
+        Text {
+            id: timeText
+            text: Qt.formatDateTime(root.now, "hh:mm")
+            color: theme.text
+            font.pixelSize: theme.fontSize
+            font.family: theme.font
+            font.weight: Font.DemiBold
+            font.features: { "tnum": 1 }
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        Text {
+            id: dateText
+            text: root.dayShort(root.now) + " " + Qt.formatDateTime(root.now, "dd/MM")
+            color: theme.subtext0
+            font.pixelSize: theme.fontSize - 2
+            font.family: theme.font
+            font.weight: Font.Medium
+            anchors.verticalCenter: parent.verticalCenter
+        }
     }
 
     SystemClock {

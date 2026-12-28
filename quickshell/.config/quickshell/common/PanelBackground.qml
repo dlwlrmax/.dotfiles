@@ -1,15 +1,16 @@
 import QtQuick
 
-// Standard panel chrome: same colour as the bar and flush with it (PanelOverlay
-// draws the concave joins), rounded below. Place as the first child of a panel root
-// with `anchors.fill: parent`.
+// Floating panel background: rounded on all corners, 8px below the bar islands
+// (PanelHost handles the gap). No concave fillets anymore.
 Rectangle {
     id: bg
 
     property Theme theme: ThemeStore
-    topLeftRadius: 0
-    topRightRadius: 0
+    topLeftRadius: theme.panelRadius
+    topRightRadius: theme.panelRadius
     bottomLeftRadius: theme.panelRadius
     bottomRightRadius: theme.panelRadius
-    color: theme.barColor
+    color: theme.panelFloatingColor
+    border.width: 1
+    border.color: theme.islandBorder
 }

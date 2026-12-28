@@ -55,6 +55,23 @@ ShellRoot {
     // Missing-package notifier (deps/deps.list)
     DepsCheck {}
 
+    // Single hidden window for the global idle inhibitor; the bar widget only
+    // reflects/toggles ShellState.idleInhibit (no hidden window per screen).
+    PanelWindow {
+        id: idleInhibitWindow
+        visible: false
+        implicitWidth: 0
+        implicitHeight: 0
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        mask: Region {}
+
+        IdleInhibitor {
+            enabled: ShellState.idleInhibit
+            window: idleInhibitWindow
+        }
+    }
+
     // Power menu toggle via IPC (replaces 1s file-polling timer)
     // A failed reload keeps the previous config running silently. Say so, with the
     // root-cause line, so a typo doesn't go unnoticed. (This handler lives in the
@@ -314,7 +331,7 @@ ShellRoot {
                     anchors.fill: parent
                     anchors.leftMargin: theme.barInsetX
                     anchors.rightMargin: theme.barInsetX
-                    anchors.topMargin: 6
+                    anchors.topMargin: theme.barTopMargin
                     monitor: Hyprland.monitorFor(screenScope.screenData)
                     // primary = leftmost screen (DP-1 first in hypr/lua/monitors.lua)
                     showStats: Prefs.show("stats") && (Prefs.statsAllScreens

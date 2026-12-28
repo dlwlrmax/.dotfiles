@@ -16,7 +16,8 @@ Row {
     id: root
     property Theme theme: ThemeStore
     required property var monitor
-    spacing: 8
+    property bool compact: false
+    spacing: 2
 
     // Wheel: step through this monitor's workspaces (wraps).
     property real _wheelAcc: 0
@@ -82,18 +83,14 @@ Row {
             onCurrentChanged: if (current) WorkspaceAttention.clear(modelData.name)
 
             visible: onMonitor
-            implicitWidth: wsRow.implicitWidth + 20
-            implicitHeight: 24
-            radius: 15
-            // fresh wins over urgent: many apps request activation as they start,
-            // which Hyprland flags urgent on a hidden workspace. Peach is for
-            // windows that were already there and later ask for attention.
-            color: focusedWs ? theme.blue
-                 : fresh ? theme.mauve
-                 : urgent ? theme.red
-                 : theme.surface0
-            // Visible on its monitor but the keyboard is on the other one.
-            border.width: current && !focusedWs ? 2 : 0
+            implicitWidth: wsRow.implicitWidth + (root.compact ? 16 : 20)
+            implicitHeight: root.compact ? 28 : 30
+            radius: implicitHeight / 2
+            // Focused: subtle blue tint + blue outline/text (no dark text on a
+            // bright blue fill). Fresh/urgent are LED dots; visible on the other
+            // monitor keeps a thin blue outline.
+            color: focusedWs ? Qt.alpha(theme.blue, 0.22) : Qt.alpha(theme.surface0, 0.4)
+            border.width: current ? 1 : 0
             border.color: theme.blue
 
             Behavior on color { ColorAnimation { duration: 120 } }
@@ -101,14 +98,16 @@ Row {
             Row {
                 id: wsRow
                 anchors.centerIn: parent
-                spacing: 6
+                anchors.verticalCenterOffset: 0.5
+                spacing: root.compact ? 5 : 6
 
                 Text {
-                    text: "[ " + wsDelegate.modelData.name + " ]"
-                    color: wsDelegate.urgent || wsDelegate.fresh ? theme.crust : theme.onAccent
-                    font.pixelSize: theme.fontSize
-                    font.bold: true
+                    text: String(wsDelegate.modelData.name)
+                    color: wsDelegate.focusedWs ? theme.blue : theme.text
+                    font.pixelSize: root.compact ? 11 : 12
+                    font.weight: Font.DemiBold
                     font.family: theme.font
+                    anchors.verticalCenter: parent.verticalCenter
                 }
 
                 Repeater {
@@ -120,18 +119,29 @@ Row {
 
                         AppIcon {
                             appId: modelData.appId
-                            size: 16
+                            size: root.compact ? 14 : 16
                         }
                         Text {
                             visible: modelData.count > 1
                             text: modelData.count
                             anchors.bottom: parent.bottom
-                            color: wsDelegate.urgent || wsDelegate.fresh ? theme.crust : theme.onAccent
-                            font.pixelSize: theme.fontSize - 3
+                            color: wsDelegate.focusedWs ? theme.blue : theme.text
+                            font.pixelSize: root.theme.fontSize - 3
                             font.bold: true
-                            font.family: theme.font
+                            font.family: root.theme.font
                         }
                     }
+                }
+
+                // fresh wins over urgent: many apps request activation as they start,
+                // which Hyprland flags urgent on a hidden workspace.
+                Rectangle {
+                    visible: wsDelegate.fresh || wsDelegate.urgent
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: root.compact ? 5 : 6
+                    height: width
+                    radius: width / 2
+                    color: wsDelegate.fresh ? theme.mauve : theme.red
                 }
             }
 

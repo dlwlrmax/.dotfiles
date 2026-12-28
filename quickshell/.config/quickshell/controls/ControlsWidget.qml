@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import qs.common
 
 // Bar button that opens the quick-controls panel.
@@ -11,16 +10,15 @@ Item {
     property int issueCount: 0
     property bool hasErrors: false
 
-    implicitWidth: icon.implicitWidth + 4
-    implicitHeight: icon.implicitHeight + 4
-    Layout.alignment: Qt.AlignVCenter
+    implicitWidth: 22
+    implicitHeight: 22
 
     Text {
         id: icon
         anchors.centerIn: parent
         text: "\udb81\udc93"   // nf-md-cog
-        color: ma.containsMouse ? root.theme.text : root.theme.subtext1
-        font.pixelSize: root.theme.fontSize + 8
+        color: ma.containsMouse ? root.theme.text : root.theme.subtext0
+        font.pixelSize: root.theme.fontSize + 5
         font.family: root.theme.font
     }
 
@@ -28,14 +26,14 @@ Item {
         visible: root.issueCount > 0
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.topMargin: 1
+        anchors.topMargin: 0
         anchors.rightMargin: 0
-        width: 8
-        height: 8
-        radius: 4
+        width: 5
+        height: 5
+        radius: 2.5
         color: root.hasErrors ? root.theme.red : root.theme.yellow
-        border.width: 1
-        border.color: root.theme.capsuleColor
+        border.width: 1.5
+        border.color: root.theme.dotRing
     }
 
     BarTooltip {

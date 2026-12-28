@@ -27,18 +27,18 @@ Item {
 
     // Hard containment: layout squeeze must never paint over neighbors.
     clip: true
-    implicitWidth: iconText.implicitWidth + 4
-    implicitHeight: iconText.implicitHeight + 4
+    implicitWidth: 22
+    implicitHeight: 22
 
     Text {
         id: iconText
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: 0.5
         text: root.dnd ? "\uF09B" : "\uF0F3"
-        color: root.notifCount > 0 ? theme.onAccent : theme.overlay0
-        font.pixelSize: theme.fontSize + 8
-        font.weight: Font.Medium
-        font.family: theme.font
+        color: root.dnd ? root.theme.overlay1
+             : root.notifCount > 0 ? root.theme.text : root.theme.overlay0
+        font.pixelSize: root.theme.fontSize + 5
+        font.weight: Font.DemiBold
+        font.family: root.theme.font
     }
 
     // Unread marker: a small dot; the count is in the tooltip.
@@ -47,14 +47,14 @@ Item {
         visible: root.notifCount > 0
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.topMargin: 2
-        anchors.rightMargin: 2
-        width: 8
-        height: 8
-        radius: 4
-        color: theme.red
-        border.width: 1
-        border.color: theme.capsuleColor
+        anchors.topMargin: 0
+        anchors.rightMargin: 0
+        width: 5
+        height: 5
+        radius: 2.5
+        color: root.theme.red
+        border.width: 1.5
+        border.color: root.theme.dotRing
     }
 
     BarTooltip {

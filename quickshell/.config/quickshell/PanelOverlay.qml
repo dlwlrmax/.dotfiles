@@ -16,24 +16,17 @@ PanelWindow {
     property int topMargin: 0
     property bool keyboardFocus: true
 
-    // TopCenter panels: x that centres the panel under its widget, and whether that leaves
-    // no room for the concave fillet before the bar's rounded end. Then the panel snaps to
-    // the bar's edge and a corner piece squares off the bar end instead.
+    // TopCenter panels stay inside the screen edges. Islands float separately,
+    // so there are no fillets or bar-end snapping rules anymore.
     readonly property real wantX: width / 2 + centerOffset - wrapper.width / 2
-    readonly property real endRoom: ThemeStore.barInsetX + ThemeStore.radiusXl
-    readonly property bool snapLeft: wantX - ThemeStore.frameRadius < endRoom
-    readonly property bool snapRight: width - (wantX + wrapper.width) - ThemeStore.frameRadius < endRoom
-    readonly property real placedX: snapLeft && !snapRight ? ThemeStore.barInsetX
-                                  : snapRight && !snapLeft ? width - ThemeStore.barInsetX - wrapper.width
-                                  : Math.max(ThemeStore.barInsetX, Math.min(width - wrapper.width - ThemeStore.barInsetX, wantX))
+    readonly property real placedX: Math.max(ThemeStore.barInsetX, Math.min(width - wrapper.width - ThemeStore.barInsetX, wantX))
 
     default property alias content: wrapper.data
     // Item that gets key events first (set by PanelHost to the loaded panel).
     property Item keyTarget: null
 
     // Wrapper anchoring depends on position, which changes when two panels with
-    // different placements share a reusable host (e.g. a widget panel -> centered
-    // launcher). Reconfigure anchors whenever position changes.
+    // different placements share a reusable host.
     function syncWrapperAnchors() {
         wrapper.anchors.centerIn = undefined
         wrapper.anchors.right = undefined
@@ -60,8 +53,6 @@ PanelWindow {
     color: "transparent"
     visible: root.active || wrapper.opacity > 0
     WlrLayershell.layer: WlrLayer.Overlay
-    // Bar-attached panels get blurred by a Hyprland layer rule (windowrules.lua); the
-    // centred overlays draw their own opaque background and stay unblurred.
     WlrLayershell.namespace: position === PanelOverlay.Position.Center ? "quickshell-overlay" : "quickshell-panel"
     WlrLayershell.keyboardFocus: root.keyboardFocus ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
@@ -70,49 +61,9 @@ PanelWindow {
         anchors.fill: parent
         onClicked: mouse => {
             var pos = mapToItem(wrapper, mouse.x, mouse.y)
-            // The 20px fillets beside the panel's top corners count as panel chrome.
-            var r = frame.visible ? ThemeStore.frameRadius : 0
-            var onChrome = pos.y >= 0 && pos.y <= r
-                && ((!frame.snapL && pos.x >= -r && pos.x < 0)
-                    || (frame.centered && !frame.snapR && pos.x > wrapper.width && pos.x <= wrapper.width + r))
-            if (!onChrome && (pos.x < 0 || pos.x > wrapper.width || pos.y < 0 || pos.y > wrapper.height)) {
+            if (pos.x < 0 || pos.x > wrapper.width || pos.y < 0 || pos.y > wrapper.height) {
                 root.closeRequested()
             }
-        }
-    }
-
-    // Concave joins to the bar. A sibling of wrapper, not a child: wrapper clips, and its
-    // first child sizes it.
-    Item {
-        id: frame
-        readonly property bool centered: root.position === PanelOverlay.Position.TopCenter
-        visible: root.position !== PanelOverlay.Position.Center
-        x: wrapper.x
-        y: wrapper.y + panelTranslate.y
-        width: wrapper.width
-        height: wrapper.height
-        opacity: wrapper.opacity
-
-        readonly property bool snapL: centered && root.snapLeft && !root.snapRight
-        readonly property bool snapR: centered && root.snapRight && !root.snapLeft
-
-        // under the bar, left of the panel (or squaring off the bar's end when snapped)
-        FrameCorner { x: -width; flipX: true; visible: !frame.snapL }
-        // under the bar, right of a centred panel
-        FrameCorner { x: frame.width; visible: frame.centered && !frame.snapR }
-        FrameCorner {
-            visible: frame.snapL
-            radius: ThemeStore.radiusXl
-            y: -height
-            flipY: true
-        }
-        FrameCorner {
-            visible: frame.snapR
-            radius: ThemeStore.radiusXl
-            x: frame.width - width
-            y: -height
-            flipX: true
-            flipY: true
         }
     }
 

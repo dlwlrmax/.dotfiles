@@ -14,10 +14,10 @@ WheelSteps 1.0 WheelSteps.qml
 singleton VolumeStep 1.0 VolumeStep.qml
 IconButton 1.0 IconButton.qml
 Badge 1.0 Badge.qml
+BarBadge 1.0 BarBadge.qml
 SectionCard 1.0 SectionCard.qml
 singleton Glyphs 1.0 Glyphs.qml
 PanelHeader 1.0 PanelHeader.qml
-Capsule 1.0 Capsule.qml
 MiniMeter 1.0 MiniMeter.qml
 Sparkline 1.0 Sparkline.qml
 PickerPanel 1.0 PickerPanel.qml
@@ -26,6 +26,5 @@ singleton Prefs 1.0 Prefs.qml
 singleton ShellPalette 1.0 ShellPalette.qml
 singleton SyncRunner 1.0 SyncRunner.qml
 singleton BackupRunner 1.0 BackupRunner.qml
-FrameCorner 1.0 FrameCorner.qml
 Spinner 1.0 Spinner.qml
 WheelScroll 1.0 WheelScroll.qml

@@ -25,31 +25,31 @@ Item {
     clip: true
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
-    Layout.alignment: Qt.AlignVCenter
 
     RowLayout {
         id: row
-        spacing: 8
+        spacing: 6
 
         RowLayout {
-            spacing: 3
+            spacing: 5
 
             Text {
                 text: ""   // nf-fa-microchip
-                color: root.cpuClr
-                font.pixelSize: theme.fontSize + 6
+                color: theme.blue
+                font.pixelSize: theme.fontSize + 5
                 font.family: theme.font
+                Layout.alignment: Qt.AlignVCenter
             }
 
             Text {
                 text: root.cpuUsage + "%"
-                color: root.cpuClr
+                color: theme.text
                 font.pixelSize: theme.fontSize - 1
-                font.weight: Font.Medium
+                font.weight: Font.DemiBold
                 font.family: theme.font
-                // Reserve room for two digits so the sparkline does not jitter, but align
-                // left: right-aligned, a short value ("5%") left a wide gap after the icon.
+                font.features: { "tnum": 1 }
                 Layout.minimumWidth: 24
+                Layout.alignment: Qt.AlignVCenter
                 horizontalAlignment: Text.AlignLeft
             }
 
@@ -58,17 +58,20 @@ Item {
                 values: root.dataSource ? root.dataSource.cpuHistory : []
                 tick: root.dataSource ? root.dataSource.historyTick : 0
                 slots: root.dataSource ? root.dataSource.maxHistory : 30
-                clr: root.cpuClr
+                clr: root.theme.teal
                 Layout.alignment: Qt.AlignVCenter
-                Layout.preferredWidth: 32
+                Layout.preferredWidth: 34
                 Layout.preferredHeight: 14
             }
         }
 
         RowLayout {
             visible: !root.compact
-            spacing: 4
+            spacing: 2
             Layout.alignment: Qt.AlignVCenter
+            // Layout gives the 14px gauge row a slightly low baseline; nudge
+            // it up 1px so the tracks center on the island midline.
+            transform: Translate { y: -1 }
 
             MiniMeter {
                 theme: root.theme

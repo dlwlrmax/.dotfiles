@@ -14,7 +14,7 @@ Item {
 
     readonly property color iconColor: theme.volumeColor(volumeLevel, muted)
     readonly property string iconText: theme.volumeGlyph(volumeLevel, muted)
-    readonly property color textColor: root.muted ? theme.surface1 : theme.text
+    readonly property color textColor: root.muted ? theme.overlay0 : theme.text
 
     WheelSteps { id: wheelSteps }
 
@@ -77,7 +77,7 @@ Item {
             text: root.tipDevice || "Output device"
             color: root.theme.text
             font.pixelSize: root.theme.fontSize
-            font.weight: Font.Medium
+            font.weight: Font.DemiBold
             font.family: root.theme.font
             elide: Text.ElideRight
             Layout.maximumWidth: 280
@@ -130,13 +130,13 @@ Item {
     RowLayout {
         id: row
         anchors.fill: parent
-        spacing: 4
+        spacing: 3
 
         Item {
             id: iconWrapper
             // Fixed minimum width: the speaker glyphs differ in width, so the
             // number next to it would jump as the level crosses 30/70.
-            implicitWidth: Math.max(iconLabel.implicitWidth, 24)
+            implicitWidth: Math.max(iconLabel.implicitWidth, 22)
             implicitHeight: iconLabel.implicitHeight
             Layout.alignment: Qt.AlignVCenter
 
@@ -146,8 +146,8 @@ Item {
                 anchors.centerIn: parent
                 text: root.iconText
                 color: root.iconColor
-                font.pixelSize: root.theme.fontSize + 8
-                font.weight: Font.Medium
+                font.pixelSize: root.theme.fontSize + 5
+                font.weight: Font.DemiBold
             }
 
             MouseArea {
@@ -175,7 +175,8 @@ Item {
                 text: root.volumeLevel + "%"
                 color: root.textColor
                 font.pixelSize: root.theme.fontSize - 1
-                font.weight: Font.Medium
+                font.weight: Font.DemiBold
+                font.features: { "tnum": 1 }
             }
 
             MouseArea {

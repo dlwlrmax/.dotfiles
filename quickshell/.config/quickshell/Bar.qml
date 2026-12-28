@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Hyprland._Ipc
 import QtQuick
 import QtQuick.Layouts
 import qs.common
@@ -13,13 +12,15 @@ import qs.weather
 import qs.todo
 import qs.zalotriage
 import qs.volume
-import qs.battery
-import qs.idleinhibitor
 import qs.kdeconnect
-import qs.notification
-import qs.systemtray
+import qs.battery
 import qs.controls
+import qs.idleinhibitor
+import qs.systemtray
+import qs.notification
 
+// Style 01 "Bến": three floating islands (workspaces + title / clock / utilities).
+// Widgets are flat inside the right island — no per-widget capsule rectangles.
 Item {
     id: bar
     property Theme theme: ThemeStore
@@ -43,9 +44,19 @@ Item {
     property var healthDataSource: null
     // CPU/RAM/net stats only on the primary screen; secondary bars stay quiet.
     property bool showStats: true
-    // Narrow screens (portrait 1080, 1280-1366 laptops): move tray left of the
-    // clock and trim the media/CPU widgets so nothing clips off the right edge.
+    // Compact (<1400): tray moves into the centre island, media loses its %,
+    // CPU loses sparkline/meters. Narrow (<1200, 1080 portrait): tray moves to
+    // the left island, title becomes icon-only, media shows % only, CPU % only,
+    // net arrows only.
     readonly property bool compact: width < 1400
+    readonly property bool narrow: width < 1200
+
+    readonly property int leftCap: narrow ? 344 : compact ? 360 : 424
+    readonly property int rightCap: narrow ? 440 : compact ? 552 : 858
+    readonly property int islandGap: narrow ? 10 : compact ? 4 : 16
+    readonly property int leftSpacing: narrow ? 4 : compact ? 6 : 8
+    readonly property int rightSpacing: narrow ? 4 : compact ? 5 : 8
+    readonly property int centerPad: narrow ? 10 : compact ? 14 : 24
 
     // Window-space x of an item's centre (bars span the full screen width),
     // used to anchor panels under the widget that opened them.
@@ -53,30 +64,69 @@ Item {
         return item.mapToItem(null, item.width / 2, 0).x
     }
 
-    // One tray capsule, loaded either on the right (wide bars) or left of the
-    // clock (compact bars); only one instance is active at a time.
-    property Component trayCapsule: Component {
-        Capsule {
+    // Plain tray widget (no capsule). Loaded either on the right (wide), left
+    // of the clock (compact) or in the left island (narrow); one active at a time.
+    property Component trayComp: Component {
+        SystemTray {
+            id: trayWidget
             theme: bar.theme
-            readonly property bool shown: Prefs.show("tray")
-
-            SystemTray {
-                id: trayWidget
-                Layout.alignment: Qt.AlignVCenter
-                theme: bar.theme
-                onToggleOverflow: bar.togglePanel("tray", bar.centerOf(trayWidget))
-            }
+            onToggleOverflow: bar.togglePanel("tray", bar.centerOf(trayWidget))
         }
     }
 
-    // Ordered right-side widgets. Every capsule is its own component so the
-    // Settings panel can reorder and hide them without touching bar layout.
     function shouldLoad(key) {
-        var _hidden = Prefs.hidden
         if (key === "stats") return bar.showStats
         if (key === "tray") return !bar.compact && Prefs.show("tray")
         return Prefs.show(key)
     }
+
+    // Visibility known outside widget-owned data (used only to place hairlines
+    // and decide whether a separator exists between visible groups).
+    function keyVisible(key) {
+        if (key === "stats") return bar.showStats
+        if (key === "tray") return !bar.compact && Prefs.show("tray")
+        if (!Prefs.show(key)) return false
+        if (key === "mpris") return MediaInfo.active !== null
+        if (key === "battery") return bar.batteryDataSource ? !!bar.batteryDataSource.attention : false
+        return true
+    }
+
+    // Group boundaries used to place hairlines between visible right widgets.
+    readonly property var rightGroups: ({
+        mpris: "media", stats: "stats",
+        weather: "status", todo: "status", zalo: "status",
+        volume: "power", phone: "power", battery: "power", idle: "power",
+        tray: "tray"
+    })
+
+    // True when `key` is visible and the previous visible widget belongs to a
+    // different group. Bindings on this stay out of the Repeater model so media
+    // / battery / pref changes never rebuild the right-side delegates.
+    function needsSeparatorBefore(key) {
+        var keys = bar.orderedKeys
+        var prevGroup = ""
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i]
+            if (k === "controls") continue
+            if (!bar.keyVisible(k)) continue
+            var group = bar.rightGroups[k] || k
+            if (k === key) return prevGroup !== "" && prevGroup !== group
+            prevGroup = group
+        }
+        return false
+    }
+
+    readonly property bool rightHasItems: {
+        for (var i = 0; i < orderedKeys.length; i++) {
+            var k = orderedKeys[i]
+            if (k !== "controls" && keyVisible(k)) return true
+        }
+        return false
+    }
+
+    // Available width on either side of the centred clock island.
+    readonly property real sideAvailable: Math.max(0,
+        width / 2 - centerIsland.width / 2 - islandGap)
 
     function componentFor(key) {
         switch (key) {
@@ -90,9 +140,24 @@ Item {
         case "battery": return batteryComp
         case "idle": return idleComp
         case "controls": return controlsComp
-        case "tray": return trayCapsule
+        case "tray": return trayComp
         }
         return null
+    }
+
+    property Component separatorComp: Component {
+        Item {
+            id: sepWrap
+            readonly property bool shown: true
+            implicitWidth: 1
+            implicitHeight: bar.compact ? 14 : 16
+            width: parent ? parent.width : implicitWidth
+            Separator {
+                anchors.centerIn: parent
+                theme: bar.theme
+                implicitHeight: bar.compact ? 14 : 16
+            }
+        }
     }
 
     property Component mprisComp: Component {
@@ -101,31 +166,29 @@ Item {
             readonly property bool shown: mprisWidget.currentPlayer !== null
             implicitWidth: mprisWidget.implicitWidth
             implicitHeight: mprisWidget.implicitHeight
-            Layout.alignment: Qt.AlignVCenter
+            width: parent ? parent.width : implicitWidth
 
             Mpris {
                 id: mprisWidget
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
+                anchors.fill: parent
                 theme: bar.theme
                 compact: bar.compact
-                maxWidth: rightSection.mprisMaxWidth
+                narrow: bar.narrow
                 onTogglePanel: centerX => bar.togglePanel("mpris", centerX)
             }
         }
     }
 
     property Component statsComp: Component {
-        Capsule {
-            theme: bar.theme
+        RowLayout {
             readonly property bool shown: true
+            spacing: bar.narrow ? 7 : bar.compact ? 9 : 10
 
             Cpu {
                 theme: bar.theme
                 compact: bar.compact
-                Layout.alignment: Qt.AlignVCenter
                 dataSource: bar.cpuDataSource
+                Layout.alignment: Qt.AlignVCenter
                 onTogglePanel: bar.togglePanel("sysUsage", bar.centerOf(this))
             }
 
@@ -136,151 +199,103 @@ Item {
 
             NetSpeed {
                 theme: bar.theme
-                Layout.alignment: Qt.AlignVCenter
+                narrow: bar.narrow
                 dataSource: bar.netDataSource
+                Layout.alignment: Qt.AlignVCenter
                 onTogglePanel: bar.togglePanel("net", bar.centerOf(this))
             }
         }
     }
 
     property Component weatherComp: Component {
-        Capsule {
-            theme: bar.theme
-            spacing: 6
+        Weather {
+            id: weatherItem
             readonly property bool shown: true
-
-            Weather {
-                id: weatherItem
-                theme: bar.theme
-                Layout.alignment: Qt.AlignVCenter
-                dataSource: bar.weatherDataSource
-                onTogglePanel: bar.togglePanel("weather", bar.centerOf(weatherItem))
-            }
+            theme: bar.theme
+            dataSource: bar.weatherDataSource
+            onTogglePanel: bar.togglePanel("weather", bar.centerOf(weatherItem))
         }
     }
 
     property Component todoComp: Component {
-        Capsule {
-            theme: bar.theme
-            spacing: 6
+        Todo {
+            id: todoItem
             readonly property bool shown: true
-
-            Todo {
-                id: todoItem
-                theme: bar.theme
-                Layout.alignment: Qt.AlignVCenter
-                dataSource: bar.todoDataSource
-                onTogglePanel: bar.togglePanel("todo", bar.centerOf(todoItem))
-            }
+            theme: bar.theme
+            dataSource: bar.todoDataSource
+            onTogglePanel: bar.togglePanel("todo", bar.centerOf(todoItem))
         }
     }
 
     property Component zaloComp: Component {
-        Capsule {
-            theme: bar.theme
-            spacing: 6
+        ZaloTriage {
+            id: zaloItem
             readonly property bool shown: true
-
-            ZaloTriage {
-                id: zaloItem
-                theme: bar.theme
-                Layout.alignment: Qt.AlignVCenter
-                dataSource: bar.zaloDataSource
-            }
+            theme: bar.theme
+            dataSource: bar.zaloDataSource
         }
     }
 
     property Component volumeComp: Component {
-        Capsule {
-            theme: bar.theme
-            spacing: 6
+        Volume {
+            id: volumeItem
             readonly property bool shown: true
-
-            Volume {
-                id: volumeItem
-                theme: bar.theme
-                Layout.alignment: Qt.AlignVCenter
-                dataSource: bar.volumeDataSource
-                onTogglePanel: bar.togglePanel("volume", bar.centerOf(volumeItem))
-            }
+            theme: bar.theme
+            dataSource: bar.volumeDataSource
+            onTogglePanel: bar.togglePanel("volume", bar.centerOf(volumeItem))
         }
     }
 
     property Component phoneComp: Component {
-        Capsule {
-            theme: bar.theme
-            spacing: 6
+        KDEConnect {
+            id: kdeItem
             readonly property bool shown: true
-
-            KDEConnect {
-                id: kdeItem
-                theme: bar.theme
-                dataSource: bar.kdeDataSource
-                Layout.alignment: Qt.AlignVCenter
-                onTogglePanel: centerX => bar.togglePanel("kde", centerX)
-            }
+            theme: bar.theme
+            dataSource: bar.kdeDataSource
+            onTogglePanel: centerX => bar.togglePanel("kde", centerX)
         }
     }
 
     property Component batteryComp: Component {
-        Capsule {
+        Battery {
+            id: batteryItem
+            readonly property bool shown: !!dev
             theme: bar.theme
-            spacing: 6
-            readonly property bool shown: !!batteryItem.dev
-
-            Battery {
-                id: batteryItem
-                theme: bar.theme
-                dataSource: bar.batteryDataSource
-                onTogglePanel: centerX => bar.togglePanel("battery", centerX)
-            }
+            dataSource: bar.batteryDataSource
+            onTogglePanel: centerX => bar.togglePanel("battery", centerX)
         }
     }
 
     property Component idleComp: Component {
-        Capsule {
-            theme: bar.theme
-            spacing: 6
+        IdleInhibitorWidget {
             readonly property bool shown: true
-
-            IdleInhibitorWidget {
-                id: idleItem
-                visible: Prefs.show("idle")
-                theme: bar.theme
-                Layout.alignment: Qt.AlignVCenter
-            }
+            theme: bar.theme
         }
     }
 
     property Component controlsComp: Component {
-        Capsule {
-            theme: bar.theme
-            spacing: 6
+        ControlsWidget {
+            id: controlsItem
             readonly property bool shown: true
-
-            ControlsWidget {
-                id: controlsItem
-                visible: Prefs.show("controls")
-                issueCount: bar.healthDataSource ? bar.healthDataSource.count : 0
-                hasErrors: !!bar.healthDataSource && bar.healthDataSource.hasErrors
-                theme: bar.theme
-                onTogglePanel: bar.togglePanel("settings", bar.centerOf(controlsItem))
-            }
+            issueCount: bar.healthDataSource ? bar.healthDataSource.count : 0
+            hasErrors: !!bar.healthDataSource && bar.healthDataSource.hasErrors
+            theme: bar.theme
+            onTogglePanel: bar.togglePanel("settings", bar.centerOf(controlsItem))
         }
     }
 
-    // Non-configurable status indicators stay grouped at the end of the row.
+    // Non-configurable status indicators stay at the end of the right island.
     property Component utilityComp: Component {
-        Capsule {
-            theme: bar.theme
-            spacing: 6
+        RowLayout {
+            readonly property bool shown: true
+            spacing: 4
 
             Text {
                 id: gamingIndicator
                 visible: ShellState.gamingMonitor !== ""
                 text: "\uf11b"   // nf-fa-gamepad
                 color: bar.theme.peach
-                font.pixelSize: bar.theme.fontSize + 4
+                font.pixelSize: bar.theme.fontSize + 5
                 font.family: bar.theme.font
                 Layout.alignment: Qt.AlignVCenter
 
@@ -307,102 +322,193 @@ Item {
         }
     }
 
+    // ── Left island: workspaces + window title (+ tray on narrow) ──────────
     Rectangle {
-        id: barRect
-        anchors.fill: parent
-        color: theme.barColor
-        radius: theme.radiusXl
+        id: leftIsland
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        height: theme.barIslandHeight
+        width: Math.min(leftRow.implicitWidth + 24,
+            bar.narrow ? bar.sideAvailable : bar.leftCap)
+        radius: theme.barIslandRadius
+        color: theme.islandColor
+        border.width: 1
+        border.color: theme.islandBorder
+        clip: true
 
         RowLayout {
-            id: leftSection
-            anchors.left: parent.left
+            id: leftRow
+            anchors.fill: parent
             anchors.leftMargin: 12
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 12
+            anchors.rightMargin: 12
+            spacing: bar.leftSpacing
 
             Workspaces {
                 id: workspaces
                 monitor: bar.monitor
+                compact: bar.compact
+                theme: bar.theme
+                Layout.alignment: Qt.AlignVCenter
+            }
+
+            Separator {
+                theme: bar.theme
+                implicitHeight: bar.compact ? 14 : 16
                 Layout.alignment: Qt.AlignVCenter
             }
 
             WindowTitle {
+                id: windowTitle
+                theme: bar.theme
+                iconOnly: bar.narrow
+                maxTextWidth: bar.narrow ? 0 : Math.max(0, bar.leftCap - 24
+                    - workspaces.width - (2 * bar.leftSpacing + 1) - 21)
                 Layout.alignment: Qt.AlignVCenter
-                Layout.maximumWidth: {
-                    if (!bar.compact) return Math.max(0, (bar.width / 2) - 150 - workspaces.width)
-                    var trayReserve = Prefs.show("tray")
-                        ? (trayLeft.item ? trayLeft.item.implicitWidth : 0) + leftSection.spacing * 2
-                        : leftSection.spacing
-                    return Math.max(0, bar.width / 2 - centerClock.width / 2 - 24
-                                       - workspaces.width - trayReserve)
-                }
+            }
+
+            Separator {
+                visible: trayLeft.active
+                theme: bar.theme
+                implicitHeight: 14
+                Layout.alignment: Qt.AlignVCenter
             }
 
             Loader {
                 id: trayLeft
-                active: bar.compact
-                visible: active && Prefs.show("tray")
-                sourceComponent: bar.trayCapsule
+                active: bar.narrow && Prefs.show("tray")
+                visible: active
+                sourceComponent: bar.trayComp
                 Layout.alignment: Qt.AlignVCenter
                 Layout.preferredWidth: item ? item.implicitWidth : 0
                 Layout.preferredHeight: item ? item.implicitHeight : 0
             }
         }
+    }
 
-        Clock {
-            id: centerClock
+    // ── Centre island: clock (+ tray on compact, left of the clock) ────────
+    Rectangle {
+        id: centerIsland
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        height: theme.barIslandHeight
+        width: centerRow.implicitWidth + 2 * bar.centerPad
+        radius: theme.barIslandRadius
+        color: theme.islandColor
+        border.width: 1
+        border.color: theme.islandBorder
+        clip: true
+
+        RowLayout {
+            id: centerRow
             anchors.centerIn: parent
-            onTogglePanel: bar.togglePanel("calendar", bar.centerOf(centerClock))
+            spacing: bar.narrow ? 6 : 7
+
+            Loader {
+                id: trayCenter
+                active: bar.compact && !bar.narrow && Prefs.show("tray")
+                visible: active
+                sourceComponent: bar.trayComp
+                Layout.alignment: Qt.AlignVCenter
+                Layout.preferredWidth: item ? item.implicitWidth : 0
+                Layout.preferredHeight: item ? item.implicitHeight : 0
+            }
+
+            Separator {
+                visible: trayCenter.active
+                theme: bar.theme
+                implicitHeight: 15
+                Layout.alignment: Qt.AlignVCenter
+            }
+
+            Clock {
+                id: centerClock
+                theme: bar.theme
+                onTogglePanel: bar.togglePanel("calendar", bar.centerOf(centerClock))
+            }
         }
+    }
+
+    // ── Right island: flat widgets, hairline separators, flexible cluster gaps ─
+    Rectangle {
+        id: rightIsland
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: theme.barIslandHeight
+        width: bar.narrow
+            ? Math.min(bar.rightCap, bar.sideAvailable, rightSection.implicitWidth + 24)
+            : Math.min(bar.rightCap, bar.sideAvailable)
+        radius: theme.barIslandRadius
+        color: theme.islandColor
+        border.width: 1
+        border.color: theme.islandBorder
+        clip: true
 
         RowLayout {
             id: rightSection
-            anchors.right: parent.right
+            anchors.fill: parent
+            anchors.leftMargin: 12
             anchors.rightMargin: 12
-            anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, parent.width / 2 - centerClock.width / 2 - 32)
-            spacing: 6
-            clip: true
-
-            readonly property real availableWidth: parent.width / 2 - centerClock.width / 2 - 32
-            property real mprisMaxWidth: {
-                let used = 0
-                let shown = 0
-                for (let i = 0; i < children.length; i++) {
-                    let c = children[i]
-                    if (!c || c.isMprisWidget || !c.visible) continue
-                    used += c.contentWidth || 0
-                    shown++
-                }
-                used += spacing * Math.max(0, shown - 1)
-                return Math.max(60, availableWidth - used - 24)
-            }
+            spacing: bar.rightSpacing
 
             Repeater {
                 model: bar.orderedKeys
 
-                Loader {
-                    id: widgetLoader
+                Item {
+                    id: rightSlot
                     required property string modelData
-                    readonly property bool isMprisWidget: modelData === "mpris"
-                    readonly property bool wanted: bar.shouldLoad(modelData)
-                    readonly property bool widgetShown: item ? item.shown : false
-                    readonly property real contentWidth: item ? item.implicitWidth : 0
-                    readonly property real contentHeight: item ? item.implicitHeight : 0
-                    active: wanted
-                    sourceComponent: wanted ? bar.componentFor(modelData) : null
-                    visible: active && (item === null || widgetShown)
+                    readonly property string key: modelData
+                    readonly property bool isControls: key === "controls"
+                    readonly property bool isMprisWidget: !isControls && key === "mpris"
+                    readonly property bool wanted: !isControls && bar.keyVisible(key)
+                    readonly property bool showSep: wanted && bar.needsSeparatorBefore(key)
+                    readonly property real sepSpace: showSep ? 1 + bar.rightSpacing : 0
+                    readonly property real contentWidth: widgetLoader.item ? widgetLoader.item.implicitWidth : 0
+                    readonly property real contentHeight: widgetLoader.item ? widgetLoader.item.implicitHeight : 0
+
+                    visible: wanted
+                    implicitWidth: sepSpace + contentWidth
+                    implicitHeight: Math.max(contentHeight, showSep ? (bar.compact ? 14 : 16) : 0)
+
                     Layout.alignment: Qt.AlignVCenter
-                    Layout.fillWidth: isMprisWidget
-                    Layout.minimumWidth: isMprisWidget ? 60 : contentWidth
-                    Layout.preferredWidth: isMprisWidget
-                        ? Math.min(contentWidth, rightSection.mprisMaxWidth)
-                        : contentWidth
-                    Layout.maximumWidth: isMprisWidget ? rightSection.mprisMaxWidth : contentWidth
-                    Layout.preferredHeight: contentHeight
-                    onLoaded: if (modelData === "weather") bar.weatherWidget = item
-                    onItemChanged: if (modelData === "weather") bar.weatherWidget = item
+                    Layout.fillWidth: isMprisWidget && !bar.narrow
+                    Layout.minimumWidth: isMprisWidget && !bar.narrow ? sepSpace + 60 : implicitWidth
+                    Layout.preferredWidth: isMprisWidget && !bar.narrow ? sepSpace + 180 : implicitWidth
+                    Layout.maximumWidth: isMprisWidget && !bar.narrow ? 9999 : implicitWidth
+                    Layout.preferredHeight: implicitHeight
+
+                    Separator {
+                        visible: rightSlot.showSep
+                        x: 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        theme: bar.theme
+                        implicitHeight: bar.compact ? 14 : 16
+                    }
+
+                    Loader {
+                        id: widgetLoader
+                        x: rightSlot.sepSpace
+                        anchors.verticalCenter: parent.verticalCenter
+                        active: rightSlot.wanted
+                        sourceComponent: !rightSlot.wanted ? null
+                            : rightSlot.isMprisWidget ? bar.mprisComp
+                            : bar.componentFor(rightSlot.key)
+                        visible: active && item !== null
+                        width: rightSlot.isMprisWidget && !bar.narrow
+                            ? Math.max(0, rightSlot.width - x)
+                            : (item ? item.implicitWidth : 0)
+                        height: item ? item.implicitHeight : 0
+
+                        onLoaded: if (rightSlot.key === "weather") bar.weatherWidget = item
+                        onItemChanged: if (rightSlot.key === "weather") bar.weatherWidget = item
+                    }
                 }
+            }
+
+            Separator {
+                visible: bar.rightHasItems
+                theme: bar.theme
+                implicitHeight: bar.compact ? 14 : 16
+                Layout.alignment: Qt.AlignVCenter
             }
 
             Loader {
@@ -411,6 +517,26 @@ Item {
                 readonly property real contentWidth: item ? item.implicitWidth : 0
                 readonly property real contentHeight: item ? item.implicitHeight : 0
                 sourceComponent: bar.utilityComp
+                Layout.alignment: Qt.AlignVCenter
+                Layout.preferredWidth: contentWidth
+                Layout.preferredHeight: contentHeight
+            }
+
+            Separator {
+                visible: controlsLoader.active
+                theme: bar.theme
+                implicitHeight: bar.compact ? 14 : 16
+                Layout.alignment: Qt.AlignVCenter
+            }
+
+            // Settings is pinned to the outer (right) edge.
+            Loader {
+                id: controlsLoader
+                active: Prefs.show("controls")
+                visible: active
+                readonly property real contentWidth: item ? item.implicitWidth : 0
+                readonly property real contentHeight: item ? item.implicitHeight : 0
+                sourceComponent: bar.controlsComp
                 Layout.alignment: Qt.AlignVCenter
                 Layout.preferredWidth: contentWidth
                 Layout.preferredHeight: contentHeight
