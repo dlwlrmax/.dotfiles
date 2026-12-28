@@ -10,6 +10,7 @@ local ws = {
   { pat = "^(Lark|Ferdium|ferdium)$", id = 3 },
   { pat = "^(Code|code-oss)$", id = 4 },
   { pat = "tabularis", id = 5 }, -- DBeaver: see dbeaver-* rules below
+  { pat = "^(OpenPencil)$", id = 5 },
   { pat = "^(Postman|yaak-app|bruno|vesktop)$", id = 6 },
   { pat = "^(Spotify)$", id = 7 },
   { pat = "^(zen-beta|zen)$", id = zen_ws },
