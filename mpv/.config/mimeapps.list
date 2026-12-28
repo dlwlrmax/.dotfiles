@@ -24,3 +24,4 @@ x-scheme-handler/http=link-open.desktop
 x-scheme-handler/https=link-open.desktop
 x-scheme-handler/hydralauncher=hydralauncher.desktop
 x-scheme-handler/hghubx=hghubx-handler.desktop
+x-scheme-handler/openpencil=OpenPencil-handler.desktop
