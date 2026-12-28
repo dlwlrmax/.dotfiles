@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Bảng điện — Taskbar mockup</title>
+<link rel="stylesheet" href="assets/mock.css">
+<style>
+  :root { --accent: #a6e3a1; }
+
+  /* ---------- wallpaper slice ---------- */
+  .s-desktop {
+    background:
+      radial-gradient(900px 420px at 12% 8%, rgba(45, 148, 122, 0.24), transparent 62%),
+      radial-gradient(760px 420px at 86% 96%, rgba(249, 226, 175, 0.10), transparent 64%),
+      linear-gradient(165deg, #0b1514 0%, #0c1216 50%, #0d1117 100%);
+  }
+  .s-desktop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(115deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+    background-size: 46px 46px;
+    mask-image: linear-gradient(to bottom, #000, transparent 65%);
+  }
+  .s-ghost {
+    position: absolute;
+    left: 70px;
+    top: 104px;
+    width: 560px;
+    padding: 16px 18px;
+    border-radius: 10px;
+    border: 1px solid rgba(205, 214, 244, 0.10);
+    background: rgba(13, 17, 23, 0.58);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.8;
+    color: rgba(205, 214, 244, 0.34);
+  }
+  .s-ghost .k { color: rgba(166, 227, 161, 0.64); }
+  .s-ghost .h { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; font-family: var(--ui); font-size: 12px; color: rgba(205, 214, 244, 0.52); }
+  .s-ghost .h i { width: 10px; height: 10px; border-radius: 2px; background: rgba(205, 214, 244, 0.18); display: inline-block; }
+  .s-slice {
+    position: absolute;
+    right: 26px;
+    bottom: 18px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: rgba(205, 214, 244, 0.28);
+  }
+
+  /* ---------- bar ---------- */
+  .s-bar {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 6px;
+    height: 42px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    border-radius: 8px;
+    background: rgba(17, 17, 27, 0.94);
+    border: 1px solid rgba(69, 71, 90, 0.62);
+    box-shadow:
+      inset 0 1px 0 rgba(205, 214, 244, 0.055),
+      0 10px 26px rgba(0, 0, 0, 0.26);
+    backdrop-filter: blur(14px) saturate(1.08);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: #cdd6f4;
+    line-height: 1;
+  }
+  .s-rail {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: rgba(205, 214, 244, 0.14);
+    overflow: hidden;
+  }
+  .s-rail i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 60px;
+    border-radius: 2px;
+    background: #89b4fa;
+  }
+
+  .s-left { display: flex; align-items: center; gap: 8px; min-width: 0; height: 30px; }
+  .s-ws-group { display: flex; align-items: center; gap: 3px; }
+  .s-ws {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 42px;
+    height: 28px;
+    padding: 0 7px;
+    border-radius: 3px;
+    background: rgba(49, 50, 68, 0.38);
+    border: 1px solid rgba(69, 71, 90, 0.4);
+    color: #a6adc8;
+    white-space: nowrap;
+  }
+  .s-ws .n { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .s-ws img { width: 14px; height: 14px; display: block; }
+  .s-ws .led { width: 5px; height: 5px; border-radius: 50%; }
+  .s-ws .led.fresh { background: #cba6f7; }
+  .s-ws .led.urgent { background: #f38ba8; }
+  .s-ws.active {
+    background: rgba(137, 180, 250, 0.22);
+    border-color: rgba(137, 180, 250, 0.92);
+    color: #cdd6f4;
+    box-shadow: inset 0 1px 0 rgba(205, 214, 244, 0.08);
+  }
+  .s-ws.active .n { color: #89b4fa; }
+
+  .s-div { width: 1px; height: 16px; background: rgba(205, 214, 244, 0.11); flex: 0 0 1px; }
+  .s-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 230px;
+    padding: 0 2px;
+    font-family: var(--ui);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    color: #bac2de;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .s-title img { width: 15px; height: 15px; flex: 0 0 15px; }
+  .s-title span { overflow: hidden; text-overflow: ellipsis; }
+
+  .s-center {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .s-well {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 3px;
+    background: rgba(11, 11, 20, 0.66);
+    border: 1px solid rgba(69, 71, 90, 0.5);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.38);
+    white-space: nowrap;
+  }
+  .s-clock { padding: 0 12px; gap: 8px; }
+  .s-time { font-size: 13.5px; font-weight: 700; letter-spacing: 0.01em; color: #e6e9f4; }
+  .s-date { font-size: 10px; color: #9399b2; }
+
+  .s-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 100%;
+    white-space: nowrap;
+  }
+  .s-right { gap: 6px; }
+  .s-mpris { padding-right: 12px; }
+  .s-w { display: inline-flex; align-items: center; gap: 4px; }
+  .s-glyph { font-size: 13px; line-height: 1; color: #a6adc8; }
+  .s-val { font-size: 11px; color: #cdd6f4; font-variant-numeric: tabular-nums; }
+  .s-mpris .glyph { color: #a6e3a1; font-size: 12px; }
+  .s-mpris .pct { font-size: 10px; color: #6c7086; }
+  .s-mpris .track { font-size: 11px; color: #cdd6f4; }
+
+  .s-spark { width: 30px; height: 12px; display: block; flex: 0 0 30px; }
+  .s-meters { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+  .s-meter { width: 3px; height: 12px; border-radius: 1px; background: rgba(205, 214, 244, 0.12); position: relative; overflow: hidden; }
+  .s-meter i { position: absolute; left: 0; right: 0; bottom: 0; display: block; }
+
+  .s-net { display: flex; flex-direction: column; gap: 4px; }
+  .s-net span { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .s-net .dn { color: #89b4fa; }
+  .s-net .up { color: #fab387; }
+  .s-net .g { font-size: 9.5px; }
+
+  .s-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 14px; height: 14px; padding: 0 4px; border-radius: 4px;
+    font-size: 9px; font-weight: 700; color: #11111b; background: #f38ba8;
+  }
+  .s-iconwrap { position: relative; display: inline-flex; align-items: center; }
+  .s-dot { position: absolute; top: 0; right: -1px; width: 5px; height: 5px; border-radius: 50%; }
+  .s-dot.red { background: #f38ba8; }
+  .s-dot.amber { background: #f9e2af; }
+  .s-weather .glyph { color: #f9e2af; font-size: 14px; }
+  .s-phone .val { color: #a6e3a1; }
+  .s-tray { display: inline-flex; align-items: center; gap: 8px; }
+  .s-tray .glyph { font-size: 14px; color: #a6adc8; }
+  .s-tray .more { font-size: 11px; color: #9399b2; }
+  .s-idle .glyph { color: #585b70; }
+
+  .s-compact-tray { display: none; }
+  .s-compact .s-right .s-mpris .pct,
+  .s-compact .s-right .s-spark,
+  .s-compact .s-right .s-meters { display: none; }
+  .s-compact .s-right .s-mpris .track { max-width: 108px; overflow: hidden; text-overflow: ellipsis; }
+  .s-compact .s-compact-tray { display: inline-flex; }
+
+  /* legend + state cards */
+  .s-mini {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(17, 17, 27, 0.7);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #9399b2;
+  }
+  .s-key {
+    display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px;
+    border-radius: 6px; background: rgba(49, 50, 68, 0.46); border: 1px solid transparent;
+    color: #9399b2; font-weight: 600;
+  }
+  .s-key img { width: 13px; height: 13px; }
+  .s-key.on { background: rgba(137, 180, 250, 0.16); border-color: rgba(137, 180, 250, 0.82); color: #cdd6f4; }
+  .s-key.on .n { color: #89b4fa; }
+  .s-key.other { border-color: rgba(137, 180, 250, 0.45); border-style: dashed; color: #89b4fa; }
+  .s-key .led { width: 5px; height: 5px; border-radius: 50%; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="chrome">
+    <div class="topline">
+      <div class="crumb">
+        <a href="index.html">← 3 hướng taskbar</a>
+        <span class="sep">/</span>
+        <span>03 · Bảng điện</span>
+      </div>
+      <span class="badge"><i></i>Mockup · chưa áp dụng production</span>
+    </div>
+
+    <div class="hero">
+      <div>
+        <p class="kicker">Hướng 03 · switchboard</p>
+        <h1>Bảng điện <em>module &amp; thanh tín hiệu</em></h1>
+        <p class="lede">
+          Một slab liền, bên trong chia thành các <strong>hộp chìm (well)</strong> theo nhóm chức năng:
+          media, đo đạc, trạng thái, hệ thống. Workspace là các phím bấm có viền focus rõ ràng;
+          sát đáy là <strong>thanh tín hiệu</strong> chạy theo workspace đang focus.
+        </p>
+      </div>
+      <dl class="facts">
+        <div><dt>CHIỀU CAO</dt><dd>42 px · top 6 · inset 8</dd></div>
+        <div><dt>BỀ MẶT</dt><dd>1 slab + 4 well</dd></div>
+        <div><dt>BỐ CỤC</dt><dd>trái / giữa / phải</dd></div>
+        <div><dt>CHỨC NĂNG</dt><dd>giữ nguyên 100%</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="fit" data-w="1920">
+    <div class="fit-inner">
+      <div class="desktop s-desktop">
+        <div class="s-ghost">
+          <div class="h"><i></i> quickshell — taskbar</div>
+          <div><span class="k">groups</span> = media · telemetry · status · system</div>
+          <div><span class="k">wells</span>&nbsp;&nbsp;4 thay cho 10 capsule</div>
+          <div><span class="k">rail</span>&nbsp;&nbsp;&nbsp;bám theo phím workspace đang focus</div>
+          <div>&nbsp;</div>
+          <div>// cấu trúc rõ nhóm, vẫn 1 hàng, vẫn đủ mọi widget</div>
+        </div>
+
+        <div class="s-bar">
+          <div class="s-left">
+            <div class="s-ws-group">
+              <div class="s-ws active"><span class="n">1</span><img src="assets/icons/zen.svg" alt=""><img src="assets/icons/ghostty.svg" alt=""></div>
+              <div class="s-ws"><span class="n">2</span><img src="assets/icons/code.svg" alt=""></div>
+              <div class="s-ws"><span class="led fresh"></span><span class="n">3</span><img src="assets/icons/ghostty.svg" alt=""></div>
+              <div class="s-ws"><span class="led urgent"></span><span class="n">4</span><img src="assets/icons/discord.svg" alt=""></div>
+              <div class="s-ws"><span class="n">5</span></div>
+            </div>
+            <div class="s-div"></div>
+            <div class="s-title"><img src="assets/icons/ghostty.svg" alt=""><span>opencode — dotfiles</span></div>
+          </div>
+
+          <div class="s-center">
+            <div class="s-well s-clock">
+              <span class="s-time">21:14</span>
+              <span class="s-date">T2 28/12</span>
+            </div>
+          </div>
+
+          <div class="s-right">
+            <div class="s-well">
+              <div class="s-w s-mpris"><span class="glyph">&#xf04c;</span><span class="pct">(42%)</span><span class="track">Lofi Girl - Snowman</span></div>
+            </div>
+            <div class="s-well">
+              <div class="s-w">
+                <span class="s-glyph" style="color:#89b4fa">&#xf2db;</span>
+                <span class="s-val">23%</span>
+                <svg class="s-spark" viewBox="0 0 30 12" aria-hidden="true">
+                  <polyline points="0,8.5 3.5,7.5 7,9.5 10.5,5.5 14,6.5 17.5,4 21,8 24.5,5 30,7" fill="none" stroke="#94e2d5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <div class="s-meters" aria-hidden="true">
+                  <span class="s-meter"><i style="height:41%;background:#a6e3a1"></i></span>
+                  <span class="s-meter"><i style="height:58%;background:#f9e2af"></i></span>
+                  <span class="s-meter"><i style="height:12%;background:#89b4fa"></i></span>
+                </div>
+              </div>
+              <div class="s-div"></div>
+              <div class="s-w s-net">
+                <span class="dn"><span class="g">&#xf175;</span>1.2M</span>
+                <span class="up"><span class="g">&#xf176;</span>84K</span>
+              </div>
+            </div>
+            <div class="s-well">
+              <div class="s-w s-weather"><span class="glyph s-glyph">&#xf185;</span><span class="s-val">22°</span></div>
+              <div class="s-w"><span class="s-glyph">&#xf046;</span><span class="s-badge">4</span></div>
+              <div class="s-w"><span class="s-glyph">&#xf188;</span><span class="s-badge">2</span></div>
+              <div class="s-div"></div>
+              <div class="s-w"><span class="s-glyph">&#xf028;</span><span class="s-val">65%</span></div>
+              <div class="s-w s-phone"><span class="s-iconwrap"><span class="s-glyph">&#xf10b;</span><span class="s-dot red"></span></span><span class="s-val">84%</span></div>
+            </div>
+            <div class="s-well">
+              <div class="s-w s-idle"><span class="s-glyph">&#xf245;</span></div>
+              <div class="s-w"><span class="s-iconwrap"><span class="s-glyph">&#xf013;</span><span class="s-dot amber"></span></span></div>
+              <div class="s-w s-tray">
+                <span class="s-glyph">&#xf1d8;</span>
+                <span class="s-glyph">&#xf0c2;</span>
+                <span class="s-glyph">&#xf132;</span>
+                <span class="s-glyph">&#xf07b;</span>
+                <span class="s-glyph">&#xf2c6;</span>
+                <span class="more">+3</span>
+              </div>
+              <div class="s-div"></div>
+              <div class="s-w"><span class="s-iconwrap"><span class="s-glyph">&#xf0f3;</span><span class="s-dot red"></span></span></div>
+            </div>
+          </div>
+
+          <div class="s-rail"><i></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="chrome demo-caption">
+    <span>Desktop 1920 px · dữ liệu minh hoạ giống thanh hiện tại</span>
+    <span>4 nhóm chức năng · thanh tín hiệu 2 px chạy theo workspace focus</span>
+  </div>
+
+  <div class="chrome">
+    <div class="section">
+      <div class="section-head">
+        <h2>Điều gì thay đổi</h2>
+        <span class="sub">03 / bảng điện</span>
+      </div>
+      <div class="cols">
+        <div class="card">
+          <span class="num">NHÓM</span>
+          <h3>4 well thay vì 10 capsule</h3>
+          <p>Media · Telemetry · Status · System. Mỗi nhóm là một hộp chìm nhẹ, bên trong phẳng hoàn toàn. Giữ đủ mọi widget và thứ tự <code>Prefs.barOrder</code>; những widget ẩn chỉ làm well co lại.</p>
+        </div>
+        <div class="card">
+          <span class="num">PHÍM WORKSPACE</span>
+          <h3>Trạng thái đọc được ngay cả khi không tô nền</h3>
+          <p>Focus: nền xanh nhạt + viền xanh + số xanh. Fresh / urgent: LED màu trong phím. Màn kia: viền xanh nét đứt. Hành vi click trái / phải / wheel và tooltip preview giữ nguyên.</p>
+        </div>
+        <div class="card">
+          <span class="num">THANH TÍN HIỆU</span>
+          <h3>Một đường 2 px phía đáy</h3>
+          <p>Vạch xanh trượt theo workspace đang focus (một rect duy nhất, animation 140 ms). Phần còn lại để mờ, không tốn thêm lớp blur hay gradient.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <h2>Token</h2>
+        <span class="sub">Catppuccin Mocha · giữ hệ màu hiện tại</span>
+      </div>
+      <div class="tokens">
+        <span class="token"><i style="background:#181825"></i>slab mantle 93%</span>
+        <span class="token"><i style="background:#11111b"></i>well crust 55%</span>
+        <span class="token"><i style="background:#313244"></i>phím surface0 46%</span>
+        <span class="token"><i style="background:#89b4fa"></i>focus &amp; rail blue #89b4fa</span>
+        <span class="token"><i style="background:#cba6f7"></i>fresh mauve #cba6f7</span>
+        <span class="token"><i style="background:#f38ba8"></i>urgent / badge red #f38ba8</span>
+        <span class="token"><i style="background:#a6e3a1"></i>ok green #a6e3a1</span>
+        <span class="token"><i style="background:#fab387"></i>up / cảnh báo peach #fab387</span>
+        <span class="token"><i style="background:#94e2d5"></i>sparkline teal #94e2d5</span>
+        <span class="token">slab radius 10 · well radius 6 · phím 28×6 · cao 42</span>
+        <span class="token">Mono 9.5–13.5 · Inter 12.5 (tiêu đề)</span>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <h2>Trạng thái &amp; màn hẹp</h2>
+        <span class="sub">compact khi bề rộng &lt; 1400 px</span>
+      </div>
+      <div class="states">
+        <div class="state-card">
+          <div class="state-shot">
+            <div class="fit" data-w="1366">
+              <div class="fit-inner">
+                <div class="desktop s-desktop s-compact" style="width:1366px;height:150px">
+                  <div class="s-bar">
+                    <div class="s-left">
+                      <div class="s-ws-group">
+                        <div class="s-ws active"><span class="n">1</span><img src="assets/icons/zen.svg" alt=""><img src="assets/icons/ghostty.svg" alt=""></div>
+                        <div class="s-ws"><span class="n">2</span><img src="assets/icons/code.svg" alt=""></div>
+                        <div class="s-ws"><span class="led fresh"></span><span class="n">3</span><img src="assets/icons/ghostty.svg" alt=""></div>
+                        <div class="s-ws"><span class="led urgent"></span><span class="n">4</span><img src="assets/icons/discord.svg" alt=""></div>
+                        <div class="s-ws"><span class="n">5</span></div>
+                      </div>
+                      <div class="s-div"></div>
+                      <div class="s-title" style="max-width:170px"><img src="assets/icons/ghostty.svg" alt=""><span>opencode — dotfiles</span></div>
+                    </div>
+
+                    <div class="s-center">
+                      <div class="s-well s-compact-tray">
+                        <div class="s-w s-tray">
+                          <span class="s-glyph">&#xf1d8;</span>
+                          <span class="s-glyph">&#xf0c2;</span>
+                          <span class="s-glyph">&#xf132;</span>
+                          <span class="s-glyph">&#xf07b;</span>
+                          <span class="s-glyph">&#xf2c6;</span>
+                          <span class="more">+3</span>
+                        </div>
+                      </div>
+                      <div class="s-well s-clock">
+                        <span class="s-time">21:14</span>
+                        <span class="s-date">T2 28/12</span>
+                      </div>
+                    </div>
+
+                    <div class="s-right">
+                      <div class="s-well">
+                        <div class="s-w s-mpris"><span class="glyph">&#xf04c;</span><span class="pct">(42%)</span><span class="track">Lofi Girl - Snowman</span></div>
+                      </div>
+                      <div class="s-well">
+                        <div class="s-w">
+                          <span class="s-glyph" style="color:#89b4fa">&#xf2db;</span>
+                          <span class="s-val">23%</span>
+                          <svg class="s-spark" viewBox="0 0 30 12" aria-hidden="true">
+                            <polyline points="0,8.5 3.5,7.5 7,9.5 10.5,5.5 14,6.5 17.5,4 21,8 24.5,5 30,7" fill="none" stroke="#94e2d5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                          </svg>
+                          <div class="s-meters" aria-hidden="true">
+                            <span class="s-meter"><i style="height:41%;background:#a6e3a1"></i></span>
+                            <span class="s-meter"><i style="height:58%;background:#f9e2af"></i></span>
+                            <span class="s-meter"><i style="height:12%;background:#89b4fa"></i></span>
+                          </div>
+                        </div>
+                        <div class="s-div"></div>
+                        <div class="s-w s-net">
+                          <span class="dn"><span class="g">&#xf175;</span>1.2M</span>
+                          <span class="up"><span class="g">&#xf176;</span>84K</span>
+                        </div>
+                      </div>
+                      <div class="s-well">
+                        <div class="s-w s-weather"><span class="glyph s-glyph">&#xf185;</span><span class="s-val">22°</span></div>
+                        <div class="s-w"><span class="s-glyph">&#xf046;</span><span class="s-badge">4</span></div>
+                        <div class="s-w"><span class="s-glyph">&#xf188;</span><span class="s-badge">2</span></div>
+                        <div class="s-div"></div>
+                        <div class="s-w"><span class="s-glyph">&#xf028;</span><span class="s-val">65%</span></div>
+                        <div class="s-w s-phone"><span class="s-iconwrap"><span class="s-glyph">&#xf10b;</span><span class="s-dot red"></span></span><span class="s-val">84%</span></div>
+                      </div>
+                      <div class="s-well">
+                        <div class="s-w s-idle"><span class="s-glyph">&#xf245;</span></div>
+                        <div class="s-w"><span class="s-iconwrap"><span class="s-glyph">&#xf013;</span><span class="s-dot amber"></span></span></div>
+                        <div class="s-div"></div>
+                        <div class="s-w"><span class="s-iconwrap"><span class="s-glyph">&#xf0f3;</span><span class="s-dot red"></span></span></div>
+                      </div>
+                    </div>
+
+                    <div class="s-rail"><i></i></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="state-meta">
+            <strong>1366 px · compact</strong>
+            <span>tray thành well cạnh đồng hồ · mpris cắt chữ, bỏ % · bỏ sparkline / meter</span>
+          </div>
+        </div>
+
+        <div class="state-card">
+          <div class="state-shot" style="padding: 18px 20px; background: #0e1317">
+            <div class="s-mini" style="margin-bottom: 10px">
+              <span class="s-key on"><span class="n">1</span><img src="assets/icons/zen.svg" alt=""><img src="assets/icons/ghostty.svg" alt=""></span>
+              <span class="s-key"><span class="n">2</span><img src="assets/icons/code.svg" alt=""></span>
+              <span class="s-key"><span class="led" style="background:#cba6f7"></span><span class="n">3</span><img src="assets/icons/ghostty.svg" alt=""></span>
+              <span class="s-key"><span class="led" style="background:#f38ba8"></span><span class="n">4</span><img src="assets/icons/discord.svg" alt=""></span>
+              <span class="s-key other"><span class="n">6</span></span>
+            </div>
+            <div class="s-mini">
+              <span>viền xanh liền + số xanh = focus</span>
+              <span style="color:#4c5267">/</span>
+              <span>LED màu = fresh hoặc urgent</span>
+              <span style="color:#4c5267">/</span>
+              <span>viền nét đứt = đang hiện ở màn kia</span>
+            </div>
+          </div>
+          <div class="state-meta">
+            <strong>Chú giải trạng thái workspace</strong>
+            <span>màu và hành vi giữ đúng như Workspaces.qml hiện tại</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <h2>Hiệu năng &amp; QML mapping</h2>
+        <span class="sub">áp dụng khi triển khai style này</span>
+      </div>
+      <div class="cols two">
+        <div class="card">
+          <span class="num">HIỆU NĂNG</span>
+          <h3>Có cấu trúc nhưng vẫn bớt lớp</h3>
+          <p>10 capsule → 4 well + 1 clock well + 2 rect của rail. Bỏ ~10 <code>RowLayout</code> bằng <code>Row</code> phẳng; fillet panel giữ được vì bar vẫn bo góc và inset như cũ (radius 10 khớp <code>frameRadius</code>). Rail là 1 rect cập nhật x/width khi focus đổi.</p>
+          <p>Đắt hơn Ledger khoảng 5 rect nhỏ, nhẹ hơn hiện tại về số node và số layout engine.</p>
+        </div>
+        <div class="card">
+          <span class="num">FILE</span>
+          <h3>Phạm vi sửa</h3>
+          <p><code>Bar.qml</code> (dựng well, rail, bỏ Capsule), <code>Theme.qml</code> (barHeight 42, radiusXl 10, màu well), <code>PanelOverlay.qml</code> (giữ fillet, cập nhật radius), <code>workspaces/Workspaces.qml</code> (phím + LED, bỏ bracket), thêm rect rail trong <code>Bar.qml</code>.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-note">Chưa sửa file production nào. Mockup nằm trong quickshell/mockups/.</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var shot = new URLSearchParams(location.search).has('shot');
+  if (shot) document.body.classList.add('shot');
+  function fitAll() {
+    if (shot) return;
+    document.querySelectorAll('.fit').forEach(function (fit) {
+      var inner = fit.querySelector('.fit-inner');
+      if (!inner) return;
+      var design = parseFloat(fit.dataset.w) || 1920;
+      var s = Math.min(1, fit.clientWidth / design);
+      inner.style.transform = 'scale(' + s + ')';
+      fit.style.height = Math.round(inner.offsetHeight * s) + 'px';
+    });
+  }
+  fitAll();
+  addEventListener('resize', fitAll);
+})();
+</script>
+</body>
+</html>

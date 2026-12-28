@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Bến — Taskbar mockup</title>
+<link rel="stylesheet" href="assets/mock.css">
+<style>
+  :root { --accent: #89b4fa; }
+
+  /* ---------- wallpaper slice ---------- */
+  .h-desktop {
+    background:
+      radial-gradient(880px 430px at 16% -8%, rgba(50, 188, 178, 0.30), transparent 64%),
+      radial-gradient(820px 470px at 82% 4%, rgba(126, 140, 255, 0.25), transparent 66%),
+      radial-gradient(700px 380px at 58% 108%, rgba(244, 144, 170, 0.10), transparent 68%),
+      linear-gradient(160deg, #0b1a22 0%, #0c1420 46%, #101321 100%);
+  }
+  .h-desktop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: linear-gradient(to bottom, transparent, #000 30%, transparent);
+    pointer-events: none;
+  }
+  .h-ghost {
+    position: absolute;
+    left: 64px;
+    top: 96px;
+    width: 540px;
+    height: 250px;
+    border-radius: 12px;
+    border: 1px solid rgba(205, 214, 244, 0.12);
+    background: rgba(17, 17, 27, 0.55);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: rgba(205, 214, 244, 0.35);
+    line-height: 1.75;
+    overflow: hidden;
+  }
+  .h-ghost b { color: rgba(166, 227, 161, 0.6); font-weight: 400; }
+  .h-ghost .h-ghost-bar { display: flex; gap: 5px; margin-bottom: 12px; }
+  .h-ghost .h-ghost-bar i { width: 8px; height: 8px; border-radius: 50%; background: rgba(205, 214, 244, 0.16); }
+  .h-slice {
+    position: absolute;
+    right: 26px;
+    bottom: 18px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: rgba(205, 214, 244, 0.30);
+    letter-spacing: 0.02em;
+  }
+
+  /* ---------- bar ---------- */
+  .h-bar {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 8px;
+    height: 40px;
+    z-index: 5;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #cdd6f4;
+    line-height: 1;
+  }
+  .h-island {
+    position: absolute;
+    top: 0;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    border-radius: 20px;
+    background: rgba(24, 24, 37, 0.86);
+    border: 1px solid rgba(69, 71, 90, 0.55);
+    box-shadow:
+      inset 0 1px 0 rgba(205, 214, 244, 0.06),
+      0 10px 28px rgba(0, 0, 0, 0.26);
+    backdrop-filter: blur(16px) saturate(1.12);
+  }
+  .h-left { left: 0; padding: 0 10px 0 6px; gap: 8px; }
+  .h-clock { left: 50%; transform: translateX(-50%); padding: 0 16px; gap: 8px; }
+  .h-right { left: calc(50% + 84px); right: 0; padding: 0 12px; gap: 10px; justify-content: space-between; }
+
+  .h-ws-group { display: flex; align-items: center; gap: 2px; }
+  .h-ws {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 14px;
+    color: #a6adc8;
+    white-space: nowrap;
+  }
+  .h-ws .n { font-size: 11.5px; font-weight: 600; }
+  .h-ws img { width: 15px; height: 15px; display: block; }
+  .h-ws .led { width: 5px; height: 5px; border-radius: 50%; flex: 0 0 5px; }
+  .h-ws .led.fresh { background: #cba6f7; }
+  .h-ws .led.urgent { background: #f38ba8; }
+  .h-ws.active {
+    background: #89b4fa;
+    color: #11111b;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+
+  .h-div { width: 1px; height: 16px; background: rgba(205, 214, 244, 0.12); flex: 0 0 1px; }
+  .h-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 250px;
+    padding: 0 6px 0 2px;
+    font-family: var(--ui);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    color: #bac2de;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .h-title img { width: 15px; height: 15px; flex: 0 0 15px; }
+  .h-title span { overflow: hidden; text-overflow: ellipsis; }
+
+  .h-time { font-size: 13px; font-weight: 600; letter-spacing: 0.015em; color: #e6e9f4; }
+  .h-date { font-size: 10.5px; color: #9399b2; margin-top: 1px; }
+
+  .h-w { display: inline-flex; align-items: center; gap: 5px; height: 28px; white-space: nowrap; }
+  .h-glyph { font-size: 14px; line-height: 1; color: #a6adc8; }
+  .h-val { font-size: 11.5px; color: #cdd6f4; font-variant-numeric: tabular-nums; }
+  .h-muted { font-size: 11px; color: #7f849c; }
+
+  .h-mpris .glyph { color: #a6e3a1; font-size: 14px; }
+  .h-mpris .pct { font-size: 10.5px; color: #7f849c; }
+  .h-mpris .track { font-size: 11.5px; color: #cdd6f4; }
+
+  .h-spark { width: 34px; height: 14px; display: block; flex: 0 0 34px; }
+  .h-meters { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+  .h-meter { width: 3px; height: 14px; border-radius: 2px; background: rgba(205, 214, 244, 0.12); position: relative; overflow: hidden; }
+  .h-meter i { position: absolute; left: 0; right: 0; bottom: 0; display: block; border-radius: 2px; }
+
+  .h-net { display: flex; flex-direction: column; gap: 4px; }
+  .h-net span { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; line-height: 1; }
+  .h-net .dn { color: #89b4fa; }
+  .h-net .up { color: #fab387; }
+  .h-net .g { font-size: 10px; }
+
+  .h-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 8px;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #11111b;
+    background: #f38ba8;
+    box-shadow: 0 0 0 2px rgba(24, 24, 37, 0.8);
+  }
+  .h-badge.grey { background: #6c7086; color: #e6e9f4; }
+
+  .h-iconwrap { position: relative; display: inline-flex; align-items: center; }
+  .h-dot {
+    position: absolute;
+    top: -2px;
+    right: -3px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px rgba(24, 24, 37, 0.9);
+  }
+  .h-dot.red { background: #f38ba8; }
+  .h-dot.amber { background: #f9e2af; }
+  .h-dot.green { background: #a6e3a1; }
+
+  .h-weather .glyph { color: #f9e2af; font-size: 15px; }
+  .h-phone .val { color: #a6e3a1; }
+  .h-tray { display: inline-flex; align-items: center; gap: 8px; }
+  .h-tray .glyph { font-size: 15px; color: #a6adc8; }
+  .h-tray .more { font-size: 11px; color: #9399b2; }
+  .h-idle .glyph { color: #6c7086; }
+
+  .h-compact .h-clock { left: 50%; transform: translateX(-84%); gap: 7px; padding: 0 12px; }
+  .h-compact .h-right { left: auto; right: 0; padding: 0 10px; gap: 8px; }
+  .h-compact .h-mpris .track { max-width: 80px; overflow: hidden; text-overflow: ellipsis; }
+  /* ---------- page bits ---------- */
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .mini-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #0f131b;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #b4bbcb;
+  }
+  .mini-bar .ws-chip {
+    display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 12px;
+    background: #89b4fa; color: #11111b; font-weight: 600;
+  }
+  .mini-bar img { width: 13px; height: 13px; }
+  .mini-bar .ws-chip img { width: 13px; height: 13px; }
+  .mini-bar .ghost-chip {
+    display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 12px;
+    background: rgba(24,24,37,.86); border: 1px solid rgba(69,71,90,.55); color: #a6adc8;
+  }
+  .mini-bar .led { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="chrome">
+    <div class="topline">
+      <div class="crumb">
+        <a href="index.html">← 3 hướng taskbar</a>
+        <span class="sep">/</span>
+        <span>01 · Bến</span>
+      </div>
+      <span class="badge"><i></i>Mockup · chưa áp dụng production</span>
+    </div>
+
+    <div class="hero">
+      <div>
+        <p class="kicker">Hướng 01 · floating islands</p>
+        <h1>Bến <em>ba đảo nổi</em></h1>
+        <p class="lede">
+          Thanh đầy đủ hiện tại được tách thành <strong>ba đảo riêng</strong>: điều hướng,
+          đồng hồ, và toàn bộ trạng thái. Mỗi đảo là một bề mặt duy nhất thay vì 10–12
+          capsule lồng nhau. Khoảng trống giữa các đảo để wallpaper thở.
+        </p>
+      </div>
+      <dl class="facts">
+        <div><dt>CHIỀU CAO</dt><dd>40 px · top 8</dd></div>
+        <div><dt>BỀ MẶT</dt><dd>3 đảo · radius 20</dd></div>
+        <div><dt>BỐ CỤC</dt><dd>trái / giữa / phải</dd></div>
+        <div><dt>CHỨC NĂNG</dt><dd>giữ nguyên 100%</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="fit" data-w="1920">
+    <div class="fit-inner">
+      <div class="desktop h-desktop">
+        <div class="h-ghost"><div class="h-ghost-bar"><i></i><i></i><i></i></div>
+          <div><b>❯</b> quickshell/mockups</div><div>Bar.qml&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;420 dòng</div><div>Theme.qml&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;tokens &amp; radii</div><div>&nbsp;</div><div>// ba đảo nổi, một hàng duy nhất</div>
+        </div>
+
+        <div class="h-bar">
+          <div class="h-island h-left">
+            <div class="h-ws-group">
+              <div class="h-ws active"><span class="n">1</span><img src="assets/icons/zen.svg" alt=""><img src="assets/icons/ghostty.svg" alt=""></div>
+              <div class="h-ws"><span class="n">2</span><img src="assets/icons/code.svg" alt=""></div>
+              <div class="h-ws"><span class="led fresh"></span><span class="n">3</span><img src="assets/icons/ghostty.svg" alt=""></div>
+              <div class="h-ws"><span class="led urgent"></span><span class="n">4</span><img src="assets/icons/discord.svg" alt=""></div>
+              <div class="h-ws"><span class="n">5</span></div>
+            </div>
+            <div class="h-div"></div>
+            <div class="h-title"><img src="assets/icons/ghostty.svg" alt=""><span>opencode — dotfiles</span></div>
+          </div>
+
+          <div class="h-island h-clock">
+            <span class="h-time">21:14</span>
+            <span class="h-date">T2 28/12</span>
+          </div>
+
+          <div class="h-island h-right">
+            <div class="h-w h-mpris"><span class="glyph">&#xf04c;</span><span class="pct">(42%)</span><span class="track">Lofi Girl - Snowman</span></div>
+            <div class="h-div"></div>
+            <div class="h-w h-cpu">
+              <span class="h-glyph" style="color:#89b4fa">&#xf2db;</span>
+              <span class="h-val">23%</span>
+              <svg class="h-spark" viewBox="0 0 34 14" aria-hidden="true">
+                <polyline points="0,10 4,9 8,11 12,7 16,8 20,5 24,9 28,6 34,8" fill="none" stroke="#94e2d5" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <div class="h-meters" aria-hidden="true">
+                <span class="h-meter"><i style="height:41%;background:#a6e3a1"></i></span>
+                <span class="h-meter"><i style="height:58%;background:#f9e2af"></i></span>
+                <span class="h-meter"><i style="height:12%;background:#89b4fa"></i></span>
+              </div>
+            </div>
+            <div class="h-w h-net">
+              <span class="dn"><span class="g">&#xf175;</span>1.2M</span>
+              <span class="up"><span class="g">&#xf176;</span>84K</span>
+            </div>
+            <div class="h-div"></div>
+            <div class="h-w h-weather"><span class="glyph h-glyph">&#xf185;</span><span class="h-val">22°</span></div>
+            <div class="h-w"><span class="h-glyph">&#xf046;</span><span class="h-badge">4</span></div>
+            <div class="h-w"><span class="h-glyph">&#xf188;</span><span class="h-badge">2</span></div>
+            <div class="h-div"></div>
+            <div class="h-w"><span class="h-glyph">&#xf028;</span><span class="h-val">65%</span></div>
+            <div class="h-w h-phone">
+              <span class="h-iconwrap"><span class="h-glyph">&#xf10b;</span><span class="h-dot red"></span></span>
+              <span class="h-val">84%</span>
+            </div>
+            <div class="h-div"></div>
+            <div class="h-w h-idle"><span class="h-glyph">&#xf245;</span></div>
+            <div class="h-w"><span class="h-iconwrap"><span class="h-glyph">&#xf013;</span><span class="h-dot amber"></span></span></div>
+            <div class="h-w h-tray">
+              <span class="h-glyph">&#xf1d8;</span>
+              <span class="h-glyph">&#xf0c2;</span>
+              <span class="h-glyph">&#xf132;</span>
+              <span class="h-glyph">&#xf07b;</span>
+              <span class="h-glyph">&#xf2c6;</span>
+              <span class="more">+3</span>
+            </div>
+            <div class="h-div"></div>
+            <div class="h-w"><span class="h-iconwrap"><span class="h-glyph">&#xf0f3;</span><span class="h-dot red"></span></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="chrome demo-caption">
+    <span>Desktop 1920 px · dữ liệu minh hoạ giống thanh hiện tại</span>
+    <span>ba đảo · không capsule lồng · hover/tooltip giữ nguyên hành vi</span>
+  </div>
+
+  <div class="chrome">
+    <div class="section">
+      <div class="section-head">
+        <h2>Điều gì thay đổi</h2>
+        <span class="sub">01 / bến</span>
+      </div>
+      <div class="cols">
+        <div class="card">
+          <span class="num">BỐ CỤC</span>
+          <h3>Ba khối, một hàng</h3>
+          <p>Trái: workspace + tiêu đề cửa sổ. Giữa: đồng hồ. Phải: toàn bộ widget theo đúng thứ tự <code>Prefs.barOrder</code> hiện tại. Không đổi vị trí chức năng, chỉ đổi cách gom nền.</p>
+        </div>
+        <div class="card">
+          <span class="num">LỚP NỀN</span>
+          <h3>1 đảo thay vì 10 capsule</h3>
+          <p>Mọi widget bỏ nền riêng, dùng vạch chia 16 px. Giảm số rect bo góc + alpha chồng nhau (0.55 trên 0.88) → ít node scene graph và ít lớp blend.</p>
+        </div>
+        <div class="card">
+          <span class="num">WORKSPACE</span>
+          <h3>Đèn trạng thái thay vì tô cả khối</h3>
+          <p>Workspace focus: nền xanh <code>blue</code>, chữ <code>crust</code>. Fresh: LED <code>mauve</code>. Urgent: LED <code>red</code>. Workspace đang hiện ở màn kia: viền xanh mảnh. Mở tooltip vẫn xem preview cửa sổ.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <h2>Token</h2>
+        <span class="sub">Catppuccin Mocha · giữ hệ màu hiện tại</span>
+      </div>
+      <div class="tokens">
+        <span class="token"><i style="background:#181825"></i>island rgba(24,24,37,.86)</span>
+        <span class="token"><i style="background:#313244"></i>viền surface0 55%</span>
+        <span class="token"><i style="background:#89b4fa"></i>focus blue #89b4fa</span>
+        <span class="token"><i style="background:#cba6f7"></i>fresh mauve #cba6f7</span>
+        <span class="token"><i style="background:#f38ba8"></i>urgent / badge red #f38ba8</span>
+        <span class="token"><i style="background:#a6e3a1"></i>ok green #a6e3a1</span>
+        <span class="token"><i style="background:#fab387"></i>up / cảnh báo peach #fab387</span>
+        <span class="token"><i style="background:#94e2d5"></i>sparkline teal #94e2d5</span>
+        <span class="token">radius 20 · cao 40 · top 8 · hai bên 12</span>
+        <span class="token">JetBrains Mono 11.5–13 · Inter 12.5 (tiêu đề)</span>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <h2>Trạng thái &amp; màn hẹp</h2>
+        <span class="sub">compact khi bề rộng &lt; 1400 px</span>
+      </div>
+      <div class="states">
+        <div class="state-card">
+          <div class="state-shot">
+            <div class="fit" data-w="1366">
+              <div class="fit-inner">
+                <div class="desktop h-desktop h-compact" style="width:1366px;height:150px">
+                  <div class="h-bar">
+                    <div class="h-island h-left">
+                      <div class="h-ws-group">
+                        <div class="h-ws active"><span class="n">1</span><img src="assets/icons/zen.svg" alt=""><img src="assets/icons/ghostty.svg" alt=""></div>
+                        <div class="h-ws"><span class="n">2</span><img src="assets/icons/code.svg" alt=""></div>
+                        <div class="h-ws"><span class="led fresh"></span><span class="n">3</span><img src="assets/icons/ghostty.svg" alt=""></div>
+                        <div class="h-ws"><span class="led urgent"></span><span class="n">4</span><img src="assets/icons/discord.svg" alt=""></div>
+                        <div class="h-ws"><span class="n">5</span></div>
+                      </div>
+                      <div class="h-div"></div>
+                      <div class="h-title" style="max-width:190px"><img src="assets/icons/ghostty.svg" alt=""><span>opencode — dotfiles</span></div>
+                    </div>
+                    <div class="h-island h-clock">
+                      <div class="h-w h-tray">
+                        <span class="h-glyph">&#xf1d8;</span>
+                        <span class="h-glyph">&#xf0c2;</span>
+                        <span class="h-glyph">&#xf132;</span>
+                        <span class="h-glyph">&#xf07b;</span>
+                        <span class="h-glyph">&#xf2c6;</span>
+                        <span class="more">+3</span>
+                      </div>
+                      <div class="h-div"></div>
+                      <span class="h-time">21:14</span>
+                      <span class="h-date">T2 28/12</span>
+                    </div>
+                    <div class="h-island h-right">
+                      <div class="h-w h-mpris"><span class="glyph">&#xf04c;</span><span class="track">Lofi Girl…</span></div>
+                      <div class="h-div"></div>
+                      <div class="h-w"><span class="h-glyph" style="color:#89b4fa">&#xf2db;</span><span class="h-val">23%</span></div>
+                      <div class="h-w h-net">
+                        <span class="dn"><span class="g">&#xf175;</span>1.2M</span>
+                        <span class="up"><span class="g">&#xf176;</span>84K</span>
+                      </div>
+                      <div class="h-div"></div>
+                      <div class="h-w h-weather"><span class="glyph h-glyph">&#xf185;</span><span class="h-val">22°</span></div>
+                      <div class="h-w"><span class="h-glyph">&#xf046;</span><span class="h-badge">4</span></div>
+                      <div class="h-w"><span class="h-glyph">&#xf188;</span><span class="h-badge">2</span></div>
+                      <div class="h-div"></div>
+                      <div class="h-w"><span class="h-glyph">&#xf028;</span><span class="h-val">65%</span></div>
+                      <div class="h-w h-phone"><span class="h-iconwrap"><span class="h-glyph">&#xf10b;</span><span class="h-dot red"></span></span><span class="h-val">84%</span></div>
+                      <div class="h-div"></div>
+                      <div class="h-w h-idle"><span class="h-glyph">&#xf245;</span></div>
+                      <div class="h-w"><span class="h-iconwrap"><span class="h-glyph">&#xf013;</span><span class="h-dot amber"></span></span></div>
+                      <div class="h-div"></div>
+                      <div class="h-w"><span class="h-iconwrap"><span class="h-glyph">&#xf0f3;</span><span class="h-dot red"></span></span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="state-meta">
+            <strong>1366 px · compact</strong>
+            <span>tray dồn vào đảo giữa trước đồng hồ · mpris cắt chữ, bỏ %, sparkline và mini-meter</span>
+          </div>
+        </div>
+
+        <div class="state-card">
+          <div class="state-shot" style="padding: 18px 20px; background: #0e131b">
+            <div class="mini-bar" style="margin-bottom: 10px">
+              <span class="ws-chip"><span>1</span><img src="assets/icons/zen.svg" alt=""><img src="assets/icons/ghostty.svg" alt=""></span>
+              <span class="ghost-chip"><span style="color:#cba6f7">●</span><span>3</span><img src="assets/icons/ghostty.svg" alt=""></span>
+              <span class="ghost-chip"><span style="color:#f38ba8">●</span><span>4</span><img src="assets/icons/discord.svg" alt=""></span>
+              <span class="ghost-chip" style="border-color:rgba(137,180,250,.75)"><span>1</span></span>
+            </div>
+            <div class="mini-bar" style="flex-wrap: wrap; gap: 8px 16px">
+              <span><span style="color:#f38ba8">●</span> workspace urgent (đỏ)</span>
+              <span><span style="color:#cba6f7">●</span> cửa sổ mới chưa xem (mauve)</span>
+              <span><span style="color:#89b4fa">▢</span> đang hiện ở màn kia (viền xanh)</span>
+              <span>hover 500 ms → tooltip preview cửa sổ</span>
+            </div>
+          </div>
+          <div class="state-meta">
+            <strong>Chú giải trạng thái workspace</strong>
+            <span>giữ đúng ngữ nghĩa màu và hành vi click / chuột giữa / wheel như hiện tại</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <h2>Hiệu năng &amp; QML mapping</h2>
+        <span class="sub">áp dụng khi triển khai style này</span>
+      </div>
+      <div class="cols two">
+        <div class="card">
+          <span class="num">HIỆU NĂNG</span>
+          <h3>Bớt node nền, bớt layout lồng</h3>
+          <p>Mỗi widget hiện là <code>Item → RowLayout</code> bọc trong <code>Capsule (Rectangle → RowLayout)</code>. Hướng này bỏ <code>Capsule</code> ở widget, thay bằng một khối nền chung + <code>Row</code> phẳng: ước tính bỏ ~11 rect bo góc, ~10 RowLayout, ~8 lớp alpha chồng.</p>
+          <p>Panel con bỏ fillet (FrameCorner) vì đảo đã tách khỏi thanh — panel nổi cách 8 px, giảm 4 Shape mỗi panel và bớt phụ thuộc <code>barInsetX</code>.</p>
+        </div>
+        <div class="card">
+          <span class="num">FILE</span>
+          <h3>Phạm vi sửa</h3>
+          <p><code>Bar.qml</code> (dựng lại 3 island), <code>Capsule.qml</code> (bỏ hoặc chỉ dùng cho đảo), <code>Theme.qml</code> (barHeight 40, radius 20, màu island), <code>PanelOverlay.qml</code> (bỏ fillet, top offset), và tinh chỉnh <code>workspaces/Workspaces.qml</code> để bỏ bracket <code>[ n ]</code>.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-note">Chưa sửa file production nào. Mockup nằm trong quickshell/mockups/.</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var shot = new URLSearchParams(location.search).has('shot');
+  if (shot) document.body.classList.add('shot');
+  function fitAll() {
+    if (shot) return;
+    document.querySelectorAll('.fit').forEach(function (fit) {
+      var inner = fit.querySelector('.fit-inner');
+      if (!inner) return;
+      var design = parseFloat(fit.dataset.w) || 1920;
+      var s = Math.min(1, fit.clientWidth / design);
+      inner.style.transform = 'scale(' + s + ')';
+      fit.style.height = Math.round(inner.offsetHeight * s) + 'px';
+    });
+  }
+  fitAll();
+  addEventListener('resize', fitAll);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taskbar · 3 hướng mockup</title>
+<link rel="stylesheet" href="assets/mock.css">
+<style>
+  .hero.wide { grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.5fr); }
+  .style-card .shot img { background: #0d0f13; }
+  .compare-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+  table.compare { width: 100%; border-collapse: collapse; min-width: 760px; font-size: 13.5px; }
+  table.compare th {
+    text-align: left; font-family: var(--mono); font-size: 10.5px; font-weight: 400; color: var(--dim);
+    padding: 14px 16px 12px; border-bottom: 1px solid var(--line); white-space: nowrap;
+  }
+  table.compare td { padding: 14px 16px; border-bottom: 1px solid var(--line); color: #b6bccb; vertical-align: top; }
+  table.compare tr:last-child td { border-bottom: 0; }
+  table.compare td:first-child { color: var(--ink); font-weight: 600; white-space: nowrap; }
+  table.compare td:first-child small { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--dim); font-weight: 400; margin-top: 2px; }
+  table.compare a { color: #89b4fa; text-decoration: none; }
+  table.compare a:hover { text-decoration: underline; }
+  .dim-note { color: var(--dim); font-size: 11.5px; font-family: var(--mono); margin-top: 10px; }
+  .perf-wrap { overflow-x: auto; }
+  .perf-wrap table.perf { min-width: 820px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topline">
+    <div class="crumb">
+      <span>quickshell / taskbar study</span>
+      <span class="sep">/</span>
+      <span>28 · 12 · 2026</span>
+    </div>
+    <span class="badge"><i></i>Mockup · chưa áp dụng production</span>
+  </div>
+
+  <div class="hero wide">
+    <div>
+      <p class="kicker">Ba hướng thiết kế · cùng một bộ chức năng</p>
+      <h1>Taskbar, gọn lại</h1>
+      <p class="lede">
+        Cùng dữ liệu, cùng thứ tự widget <code>Prefs.barOrder</code>, cùng click / chuột phải / wheel /
+        tooltip. Khác ở cách tổ chức bề mặt: <strong>ba đảo nổi</strong>, <strong>một đường kẻ phẳng</strong>,
+        hay <strong>bảng module có thanh tín hiệu</strong>. Kèm danh sách tối ưu hiệu năng
+        rút ra từ code thanh hiện tại.
+      </p>
+    </div>
+    <dl class="facts">
+      <div><dt>MÀN HÌNH</dt><dd>2 × 1920 × 1080</dd></div>
+      <div><dt>HIỆN TẠI</dt><dd>cao 44 · capsule 8</dd></div>
+      <div><dt>PALETTE</dt><dd>Catppuccin Mocha</dd></div>
+      <div><dt>MOCKUP</dt><dd>HTML · ảnh 1:1</dd></div>
+    </dl>
+  </div>
+
+  <div class="cards">
+    <a class="style-card" href="01-ben.html">
+      <div class="shot"><img src="shots/01-ben.png" alt="Mockup 01 Bến — ba đảo nổi"></div>
+      <div class="body">
+        <span class="idx">01 · floating islands</span>
+        <h3>Bến</h3>
+        <p class="desc">Tách thanh thành ba đảo: điều hướng, đồng hồ, trạng thái. Bỏ 10 capsule con, mỗi đảo là một bề mặt duy nhất, khoảng trống để wallpaper lộ ra.</p>
+        <div class="meta">
+          <span class="pill">cao 40</span>
+          <span class="pill">3 bề mặt</span>
+          <span class="pill">radius 20</span>
+          <span class="pill">hiện đại, thoáng</span>
+        </div>
+        <span class="go">Xem mockup →</span>
+      </div>
+    </a>
+
+    <a class="style-card" href="02-so.html">
+      <div class="shot"><img src="shots/02-so.png" alt="Mockup 02 Sổ — thanh phẳng hairline"></div>
+      <div class="body">
+        <span class="idx">02 · hairline strip</span>
+        <h3>Sổ</h3>
+        <p class="desc">Một thanh phẳng sát cạnh trên, không bo góc, không capsule. Tiêu đề cửa sổ dùng Inter, số liệu Mono căn cột. Mật độ cao nhất, nhẹ nhất để vẽ.</p>
+        <div class="meta">
+          <span class="pill">cao 36</span>
+          <span class="pill">1 nền + hairline</span>
+          <span class="pill">radius 0</span>
+          <span class="pill">tối giản, kỹ thuật</span>
+        </div>
+        <span class="go">Xem mockup →</span>
+      </div>
+    </a>
+
+    <a class="style-card" href="03-bang-dien.html">
+      <div class="shot"><img src="shots/03-bang-dien.png" alt="Mockup 03 Bảng điện — slab với well và thanh tín hiệu"></div>
+      <div class="body">
+        <span class="idx">03 · switchboard</span>
+        <h3>Bảng điện</h3>
+        <p class="desc">Một slab chia thành bốn hộp chìm theo nhóm: media, telemetry, trạng thái, hệ thống. Workspace là phím bấm, đáy có thanh tín hiệu chạy theo focus.</p>
+        <div class="meta">
+          <span class="pill">cao 42</span>
+          <span class="pill">1 slab + 4 well</span>
+          <span class="pill">radius 10</span>
+          <span class="pill">có cấu trúc, rõ nhóm</span>
+        </div>
+        <span class="go">Xem mockup →</span>
+      </div>
+    </a>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>So sánh nhanh</h2>
+      <span class="sub">ước tính so với thanh hiện tại (11 Capsule)</span>
+    </div>
+    <div class="compare-wrap">
+      <table class="compare">
+        <thead>
+          <tr>
+            <th>HƯỚNG</th>
+            <th>HÌNH KHỐI</th>
+            <th>LỚP NỀN / BLEND</th>
+            <th>WORKSPACE</th>
+            <th>HIỆU NĂNG</th>
+            <th>CÔNG SỨC</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="01-ben.html">01 · Bến</a><small>3 đảo</small></td>
+            <td>3 pill nổi, radius 20, cao 40</td>
+            <td>3 mặt phẳng · bỏ ~10 capsule</td>
+            <td>Nền xanh khi focus · LED fresh/urgent</td>
+            <td>Tốt: bỏ ~10 background rect + ~10 RowLayout; bỏ fillet panel</td>
+            <td>Vừa</td>
+          </tr>
+          <tr>
+            <td><a href="02-so.html">02 · Sổ</a><small>hairline</small></td>
+            <td>1 thanh flush, radius 0, cao 36</td>
+            <td>1 nền + 1 hairline · không alpha chồng</td>
+            <td>Gạch chân xanh · LED · số to hơn</td>
+            <td>Nhẹ nhất: 1 rect nền, không blur bắt buộc, bỏ fillet panel</td>
+            <td>Vừa</td>
+          </tr>
+          <tr>
+            <td><a href="03-bang-dien.html">03 · Bảng điện</a><small>wells + rail</small></td>
+            <td>1 slab radius 10 + 4 well, cao 42</td>
+            <td>~6 rect nhỏ + 2 rect rail</td>
+            <td>Phím có viền focus · LED · rail trượt theo focus</td>
+            <td>Khá: bỏ ~10 capsule, thêm 5 well + rail; giữ fillet panel</td>
+            <td>Cao hơn chút (rail + nhóm)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="dim-note">Ảnh xem trước chụp 1:1 ở 1920 px từ chính file mockup (Firefox headless), lưu trong shots/.</p>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Gợi ý chọn</h2>
+      <span class="sub">góc nhìn triển khai + hiệu năng</span>
+    </div>
+    <div class="reco">
+      <div>
+        <h3>Đề xuất: 01 · Bến</h3>
+        <p>
+          Thay đổi rõ rệt nhất mà vẫn giữ nguyên mọi điểm click và mật độ thông tin. Gom toàn bộ widget
+          vào một đảo phải giúp giảm mạnh số rect bo góc và layout lồng, đồng thời bỏ được fillet panel
+          (panel nổi dưới thanh). Nếu bạn ưu tiên tiết kiệm pixel và phong cách terminal tối giản tuyệt
+          đối thì chọn 02 · Sổ — nhẹ nhất và ít node nhất. Phần sửa chính nằm ở
+          <code>Bar.qml</code>, <code>Capsule.qml</code>, <code>Theme.qml</code>,
+          <code>PanelOverlay.qml</code>, <code>workspaces/Workspaces.qml</code>.
+        </p>
+      </div>
+      <ul>
+        <li>Chọn <strong>01 Bến</strong> nếu muốn thanh đẹp, thoáng, hiện đại.</li>
+        <li>Chọn <strong>02 Sổ</strong> nếu đặt hiệu năng và mật độ lên trước, thích phẳng.</li>
+        <li>Chọn <strong>03 Bảng điện</strong> nếu muốn phân nhóm rõ ràng, nhiều tín hiệu trạng thái.</li>
+        <li>Chọn xong → triển khai QML + áp dụng các mục tối ưu bên dưới cùng lúc.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>Hiệu năng: có gì tối ưu được</h2>
+      <span class="sub">rà code thanh hiện tại · chưa sửa file nào</span>
+    </div>
+    <div class="perf-wrap">
+      <table class="perf">
+        <thead>
+          <tr>
+            <th>HẠNG MỤC</th>
+            <th>HIỆN TẠI</th>
+            <th>ĐỀ XUẤT</th>
+            <th>MỨC</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Capsule lồng &amp; layout dày</td>
+            <td><code>Bar.qml</code> bọc 11 widget trong <code>Capsule</code> (mỗi cái thêm <code>Rectangle + RowLayout</code>); mỗi widget cũng là <code>Item → RowLayout</code>; tổng ~35 <code>RowLayout</code> trong subtree thanh.</td>
+            <td>Thiết kế mới bỏ capsule con, dùng <code>Row</code> phẳng + một bề mặt chung. Giảm số layout engine và rect bo góc/blend mỗi lần số liệu đổi.</td>
+            <td><span class="tag with">Làm cùng style</span></td>
+          </tr>
+          <tr>
+            <td>Nội dung tooltip dựng sẵn</td>
+            <td>22 <code>BarTooltip</code>; <code>PopupWindow</code> đã lazy, nhưng <code>ColumnLayout</code> + text/repeater con vẫn sống 21–22 bản trong cây QML kể cả khi chưa hover.</td>
+            <td>Chuyển nội dung vào component lazy (chỉ tạo trong loader khi <code>open</code>), hoặc tối thiểu gate binding text nặng bằng <code>open</code>.</td>
+            <td><span class="tag">Vừa</span></td>
+          </tr>
+          <tr>
+            <td>IdleInhibitor window mỗi màn</td>
+            <td>Mỗi <code>IdleInhibitorWidget</code> tạo một <code>PanelWindow</code> ẩn riêng (2 màn = 2 layer surface thừa).</td>
+            <td>Đặt một <code>IdleInhibitor</code> + cửa sổ ẩn duy nhất ở <code>shell.qml</code>; widget chỉ bật/tắt <code>ShellState.idleInhibit</code>.</td>
+            <td><span class="tag">Thấp</span></td>
+          </tr>
+          <tr>
+            <td><code>mprisMaxWidth</code> quét con</td>
+            <td>Binding trong <code>Bar.qml</code> lặp qua toàn bộ <code>children</code> của right <code>RowLayout</code>, đọc <code>contentWidth</code>; mọi thay đổi bề rộng con đều kích hoạt tính lại cho cả hàng.</td>
+            <td>Tách công thức: tổng bề rộng các widget cố định + phần còn lại cho MPRIS, hoặc chỉ tính lại khi tập widget/số chữ số đổi; hạn chế <code>Layout</code> binding vòng.</td>
+            <td><span class="tag">Thấp</span></td>
+          </tr>
+          <tr>
+            <td>Workspace apps dựng lại</td>
+            <td>Mỗi delegate workspace dựng lại mảng <code>apps</code> (object + đếm) mỗi khi toplevel/workspace đổi; Repeater icon tạo lại delegate <code>Row</code> + <code>AppIcon</code> theo mảng JS mới.</td>
+            <td>Giữ model icon ổn định theo appId (hoặc tối ưu ở bước triển khai mới); ưu tiên thấp vì số cửa sổ nhỏ.</td>
+            <td><span class="tag">Thấp</span></td>
+          </tr>
+          <tr>
+            <td>SystemTray ẩn vẫn tạo delegate</td>
+            <td><code>Repeater</code> trên toàn bộ <code>SystemTray.items</code>, ẩn bằng <code>visible: pin</code>; item không ghim vẫn tồn tại.</td>
+            <td>Cân nhắc lọc model chỉ item được ghim cho thanh (giữ <code>QsListModel</code> để không reset delegate gây flicker). Chỉ làm nếu số tray item thực tế lớn.</td>
+            <td><span class="tag">Cân nhắc</span></td>
+          </tr>
+          <tr>
+            <td>Fillet panel (<code>FrameCorner</code>)</td>
+            <td>Hai <code>PanelHost</code> mỗi màn; mỗi <code>PanelOverlay</code> mang 4 <code>Shape</code> fillet tồn tại cả khi panel đóng.</td>
+            <td>Style 01/02 bỏ fillet vì đảo/thanh tách khỏi panel → bớt 8 <code>Shape</code> mỗi màn. Style 03 giữ nguyên.</td>
+            <td><span class="tag with">01/02</span></td>
+          </tr>
+          <tr>
+            <td>Không đáng đổi</td>
+            <td>Poll 2 tiến trình mỗi 2 giây (sys-stats + net-stats), Timer MPRIS 1 giây khi đang phát, Sparkline Canvas 30 điểm, <code>MediaInfo</code> 1 giây khi playing, poll Zalo 10 giây.</td>
+            <td>Chi phí CPU rất nhỏ, đã có nhánh gaming giảm tần suất. Giữ nguyên để không mất độ tươi dữ liệu.</td>
+            <td><span class="tag">Giữ</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="dim-note">Ước tính node/layout dựa trên đọc code tĩnh; sẽ đo lại bằng <code>qs log</code> / thời gian CPU tiến trình sau khi triển khai.</p>
+  </div>
+
+  <div class="footer-note">
+    Chưa sửa file production nào. Chọn một hướng để bắt đầu triển khai QML + tối ưu hiệu năng.
+  </div>
+</div>
+</body>
+</html>
