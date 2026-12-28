@@ -33,24 +33,22 @@
 
 **New Team Member / Agent**:
 1. Start with `navigation.md` (this file)
-2. Read `technical-domain.md` for stack, patterns, and conventions
+2. Read `technical-domain-backend.md` and `technical-domain-frontend.md` for stack, patterns, and conventions
 3. Follow onboarding checklist in each file
 
 **Quick Reference**:
-- Code patterns → `technical-domain.md`
+- Code patterns → `technical-domain-backend.md` (Laravel) / `technical-domain-frontend.md` (Vue 3)
 - Business focus → `business-domain.md`
 - Decision context → `decisions-log.md`
 
 ## Integration
 
-This folder is referenced from:
-- `~/.config/opencode/context/core/standards/project-intelligence.md` (standards and patterns)
-- `~/.config/opencode/context/core/system/context-guide.md` (context loading)
+This folder is standalone HBR ERP project intelligence. Load files directly when needed.
 
 ## Maintenance
 
 Keep this folder current:
-- Run `/add-context --update` when tech stack or patterns change
+- Edit these files directly when tech stack or patterns change
 - Update when business direction changes
 - Document decisions as they're made
 - Review `living-notes.md` regularly

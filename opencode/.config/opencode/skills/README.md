@@ -2,9 +2,9 @@
 
 ## In this repo (synced)
 
-- **Custom skills** (13): `context7`, `estudy-backend`, `figma-mcp`,
-  `poe-build-profile`, `poe-gear-finder`, `sql-langmaster`, `sql-web`,
-  `task-management` — authored/curated; plus ECC workflow skills
+- **Custom skills** (12): `context7`, `estudy-backend`, `figma-mcp`,
+  `poe-build-profile`, `poe-gear-finder`, `sql-langmaster`, `sql-web` —
+  authored/curated; plus ECC workflow skills
   `coding-standards`, `security-review`, `strategic-compact`, `tdd-workflow`,
   `verification-loop` (MIT, see `ECC-LICENSE.txt`) — symlinked into
   `~/.config/opencode/skills/` by stow.

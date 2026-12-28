@@ -25,6 +25,21 @@
       "orchestratorPrompt": "Use @verifier after edits settle for read-only checks and an evidence report (commands, exit statuses, gaps).",
       "skills": ["verification-loop", "verification-planning"],
       "mcps": []
+    },
+    "coder": {
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "variant": "high",
+      "description": "Coding implementation specialist: executes substantial or multi-file coding subtasks end-to-end with repo conventions and verification evidence.",
+      "orchestratorPrompt": "Use @coder for substantial multi-file implementation work that needs coding judgment; use @fixer for bounded mechanical edits and @tdd-guide for test-first behavior changes.",
+      "skills": ["coding-standards", "tdd-workflow", "verification-loop"],
+      "mcps": []
+    },
+    "eyes": {
+      "model": "opencode-go/claude-haiku-5-5",
+      "description": "Reads and analyzes images when the orchestrator cannot view them — screenshots, UI mockups, design files, diagrams, charts, photos, error screens. Returns detailed structured descriptions. Use when an image is attached or referenced but the calling agent cannot process image input.",
+      "orchestratorPrompt": "Use @eyes when an image or screenshot is attached/referenced and you cannot view it; give it the file path and ask for a faithful structured description.",
+      "skills": [],
+      "mcps": []
     }
   },
   "presets": {

@@ -8,11 +8,6 @@
   "update": "auto",
   "model": "opencode/deepseek-v4.1-flash-free",
   "default_agent": "orchestrator",
-  // "agents": {
-  //   "OpenCoder": {
-  //     "model": "openrouter/xiaomi/mimo-v2.5"
-  //   }
-  // },
   "permission": {
     "external_directory": {
       "~/.config/opencode/context/**": "allow"
@@ -169,6 +164,23 @@
     },
     "verifier": {
       "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "coder": {
+      "permissions": [
+        { "action": "edit", "resource": "**/*.env*", "effect": "deny" },
+        { "action": "edit", "resource": "**/*.key", "effect": "deny" },
+        { "action": "edit", "resource": "**/*.secret", "effect": "deny" },
+        { "action": "edit", "resource": "node_modules/**", "effect": "deny" },
+        { "action": "edit", "resource": ".git/**", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "eyes": {
+      "permissions": [
+        { "action": "shell", "resource": "*", "effect": "deny" },
         { "action": "edit", "resource": "*", "effect": "deny" },
         { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
