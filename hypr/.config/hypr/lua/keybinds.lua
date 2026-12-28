@@ -111,8 +111,8 @@ end
 
 -- Alt+Tab switcher: hymission (lua/hymission.lua).
 
--- Monitor cycle
--- hl.bind(mainMod .. " + Tab", hl.dsp.focus({ monitor = "+1" }))
+-- Monitor focus cycle
+hl.bind(mainMod .. " + Tab", hl.dsp.focus({ monitor = "+1" }))
 
 -- Mouse binds for window drag/resize
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
@@ -134,7 +134,7 @@ hl.bind("ALT + Z", hl.dsp.exec_cmd("fcitx5-remote -t"))
 -- Clipboard via quickshell
 hl.bind("CTRL + semicolon", hl.dsp.exec_cmd("qs ipc call clipboard toggle"))
 
--- Overview binds (ALT+TAB, SUPER+TAB/A/C) live in lua/hymission.lua.
+-- Overview binds (ALT+TAB, SUPER+A/C) live in lua/hymission.lua.
 
 -- ──────────────────────────────────────────────
 -- Awakened PoE Trade (price-check overlay)

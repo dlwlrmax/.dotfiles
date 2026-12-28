@@ -17,7 +17,6 @@ if not hm then
   -- `hyprpm update` after a Hyprland upgrade), keep basic switching alive.
   hl.bind("ALT + TAB", hl.dsp.window.cycle_next())
   hl.bind("ALT + SHIFT + TAB", hl.dsp.window.cycle_next({ prev = true }))
-  hl.bind(mainMod .. " + TAB", hl.dsp.focus({ monitor = "+1" }))
   pcall(hl.timer, function()
     if not (hl.plugin and hl.plugin.hymission) then
       pcall(hl.notification.create, {
@@ -83,7 +82,6 @@ hl.bind("ALT + TAB", left_alt(opening(function() hm.toggle() end, "switch")))
 hl.bind("ALT + SHIFT + TAB", left_alt(opening(function() hm.toggle("reverse") end, "switch")))
 
 -- Overview: Tab/Shift+Tab step, Return activates, Escape closes.
-hl.bind(mainMod .. " + TAB", opening(function() hm.open() end))
 hl.bind(mainMod .. " + CTRL + TAB", function()
   hm.close()
   pippeek.overview_close()
