@@ -1,6 +1,32 @@
 {
   "$schema": "https://unpkg.com/oh-my-opencode-slim@latest/oh-my-opencode-slim.schema.json",
   "preset": "kienct",
+  "agents": {
+    "planner": {
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "variant": "high",
+      "description": "Read-only implementation planner (ECC plan phase): maps files, phases, risks, and verification path.",
+      "orchestratorPrompt": "Use @planner for a read-only implementation plan on non-trivial coding work before edits.",
+      "skills": ["verification-planning"],
+      "mcps": []
+    },
+    "tdd-guide": {
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "variant": "high",
+      "description": "TDD implementer (ECC test/implement phases): red-green-refactor with focused evidence.",
+      "orchestratorPrompt": "Use @tdd-guide for behavior-changing implementation: write a failing test first, then implement to green.",
+      "skills": ["tdd-workflow", "coding-standards", "verification-loop", "verification-planning"],
+      "mcps": []
+    },
+    "verifier": {
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "variant": "high",
+      "description": "Read-only verification specialist (ECC verify phase): runs repo-pinned checks and reports exact evidence.",
+      "orchestratorPrompt": "Use @verifier after edits settle for read-only checks and an evidence report (commands, exit statuses, gaps).",
+      "skills": ["verification-loop", "verification-planning"],
+      "mcps": []
+    }
+  },
   "presets": {
     "openai": {
       "orchestrator": {

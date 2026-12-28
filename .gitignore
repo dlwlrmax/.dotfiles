@@ -51,6 +51,19 @@ opencode/.config/opencode/skills/*
 !opencode/.config/opencode/skills/sql-web/**
 !opencode/.config/opencode/skills/mcp-auto-enable/
 !opencode/.config/opencode/skills/mcp-auto-enable/**
+# ECC workflow skills (MIT, see ECC-LICENSE.txt)
+!opencode/.config/opencode/skills/coding-standards/
+!opencode/.config/opencode/skills/coding-standards/**
+!opencode/.config/opencode/skills/security-review/
+!opencode/.config/opencode/skills/security-review/**
+!opencode/.config/opencode/skills/strategic-compact/
+!opencode/.config/opencode/skills/strategic-compact/**
+!opencode/.config/opencode/skills/tdd-workflow/
+!opencode/.config/opencode/skills/tdd-workflow/**
+!opencode/.config/opencode/skills/verification-loop/
+!opencode/.config/opencode/skills/verification-loop/**
+!opencode/.config/opencode/skills/ECC-LICENSE.txt
+!opencode/.config/opencode/skills/README.md
 # Category pointer skills (75 dirs, ~744K): tiny vault indexes, synced by
 # choice 2026-11-30. The vault itself (skill-libraries/, 66MB third-party)
 # stays out of the repo — see skills/README.md for re-import commands.
