@@ -43,10 +43,7 @@ Mockup file in the project repo is source of truth. Copies outside repo (e.g. `~
 
 ## Oracle review → fixer fix rule
 
-Run before commit/push only when changed work is non-trivial, or when user asks review.
-
-- Trigger: >=2 files changed, OR backend/API/DB/state/security/migration touched, OR user requests review.
-- Skip: typo, text/CSS-only tweak, 1-line docs/format edit. Don't re-run oracle after every small fix; batch fixes and review settled state once.
+Mandatory gate before commit/push for non-trivial work: >=2 files changed, OR behavior change, OR backend/API/DB/state/security/migration touched, OR user requests review. Do not wait for the user to say "review"; commit/push is blocked until the oracle review runs and findings are fixed or explicitly triaged. Skip only: typo, text/CSS-only tweak, 1-line docs/format edit. Don't re-run oracle after every small fix; batch fixes and review settled state once.
 - `oracle` is review-only. Never ask it to edit files, data, config, service, or commit. Give scope (paths/commit) + safety limits (no live data mutation, no service restart) + compact output contract: findings only, severity-ranked, `file:line` + bug/risk + concrete fix. Skip long "verified non-issues" list unless requested.
 - Hand findings to `fixer`; scope fixer strictly to findings unless user asks more. Oracle never edits.
 - Re-run oracle only for large fixes or logic-direction changes. Orchestrator inspects diff, runs focused verification, reconciles, then commits/reports.

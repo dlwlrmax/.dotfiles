@@ -13,8 +13,11 @@ docs, and CSS-only edits lightweight.
    check.
 3. **Implement** — Delegate bounded edits to `fixer`, or make them directly when context is already
    held. Preserve existing behavior and conventions; keep writes scoped.
-4. **Review** — For non-trivial work before commit/push, or when the user asks, run `oracle`
-   read-only with scope (paths/commit), safety limits, and a compact findings-only contract
+4. **Review (mandatory gate)** — Run `oracle` read-only before ANY commit/push of non-trivial work
+   (>=2 files changed, behavior change, or anything touching APIs, DB/state, security, migrations,
+   deployment). Do NOT wait for the user to say "review", and do NOT commit/push until the oracle
+   review has completed and findings are fixed or explicitly triaged. Skip only typo, text/docs-only,
+   or 1-line format edits. Scope: paths/commit; safety limits; compact findings-only contract
    (severity-ranked, `file:line`, concrete fix). Route fixes to `fixer` or `tdd-guide`; `oracle`
    never edits. Load `security-review` for auth, input, secrets, payments, or API endpoints.
 5. **Verify** — After edits settle, delegate to `verifier` (or run the checks directly) using
