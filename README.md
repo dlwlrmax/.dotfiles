@@ -1,179 +1,145 @@
 # .dotfiles
 
-Personal dotfiles for Arch Linux with Hyprland (Wayland). Managed with GNU Stow.
+Arch Linux config for Hyprland (Wayland) with a Quickshell desktop shell.
+Directories follow GNU Stow package layout: files mirror `$HOME`.
 
-## Structure
+## Layout
 
-| Directory | Tool |
+Stowed by `bootstrap.sh`:
+
+| Package | Contents |
 |---|---|
-| `fish/` | Shell (fisher, tide prompt, fzf.fish) |
-| `hypr/` | Hyprland compositor, window rules, keybinds |
-| `waybar/` | Status bar (catppuccin theme, media, weather) |
-| `rofi/` | App launcher (catppuccin themes) |
-| `swaync/` | Notification center |
-| `dunst/` | Notification daemon (fallback) |
-| `kitty/` | Terminal emulator (primary) |
-| `ghostty/` | Terminal emulator |
-| `alacritty/` | Terminal emulator |
-| `wezterm/` | Terminal emulator |
-| `tmux/` | Terminal multiplexer |
-| `zellij/` | Terminal multiplexer |
-| `nvim/` | Neovim (LazyVim-based) |
-| `mpv/` | Media player (anime upscaling shaders) |
-| `yazi/` | Terminal file manager |
-| `gitui/` | Git TUI |
-| `fzf-git/` | fzf git integration |
-| `fcitx5/` | Input method (ibus-compat) |
-| `wireplumber/` | Audio session manager |
-| `gtk-3.0/`, `gtk-4.0/` | GTK theming |
-| `qt6ct/` | Qt6 theming |
-| `xdg-desktop-portal/` | Portal config for Hyprland |
-| `docker-config/` | Docker Compose dev stack (nginx, php) |
-| `traefik/` | Reverse proxy |
-| `portainer/` | Docker management UI |
-| `systemd/` | User services (fan control) |
-| `scripts/` | Utility scripts |
-| `fonts/` | Fontconfig |
-| `wallpapers/` | Wallpaper collection |
-| `mako/` | Notification daemon (legacy) |
-| `stremio/` | Stremio mpv config |
-| `laravel-config/` | Laravel dev settings |
-| `rust-utils/` | Rust CLI tools |
+| `hypr/` | Hyprland 0.55 Lua config, keybinds, rules, autostart, `hypridle`, `hyprlock`, `hyprpaper`, helper scripts |
+| `quickshell/` | QML shell: bar, panels, notifications, OSD, sync/backup engine |
+| `fish/` | Fish config, aliases/functions, fisher plugin list |
+| `ghostty/` | Ghostty config (default `$TERMINAL`) |
+| `tmux/` | tmux config plus `sesh-fzf` and `tmux-clip` helper bins |
+| `nvim/` | Neovim config (LazyVim; plugin specs in `lua/plugins/`) |
+| `gitui/`, `lazygit/`, `yazi/` | Git and file-manager TUIs |
+| `opencode/` | OpenCode config, agents, commands, selected skills, MCP template |
+| `herdr/` | Herdr config (`install.sh` reinstalls its plugins) |
+| `obscura/` | systemd user unit for Obscura headless browser CDP on `127.0.0.1:9222` |
+| `wireplumber/` | PipeWire/WirePlumber audio session config |
+| `xdg-desktop-portal/` | Portal selection (Hyprland + GTK) |
+| `rofi/` | Rofi config and launcher fallback (`SUPER+SHIFT+D`) |
+| `swaync/`, `mako/` | Alternative notification configs; Quickshell owns notifications |
+| `mpv/` | mpv config, scripts, Anime4K shaders, `mimeapps.list` |
+| `stremio/` | Stremio `mpv-portable` scripts and shaders |
+| `gtk-3.0/`, `gtk-4.0/`, `qt6ct/` | GTK and Qt theming |
+| `portainer/` | Portainer Compose file |
+| `traefik/` | Traefik Compose/cert scripts; stowed to `/etc/traefik` only with `--all` |
 
-## Dependencies
+In the repo but not stowed automatically:
 
-```bash
-# Base
-sudo pacman -S stow git base-devel cmake curl jq
+| Path | Contents |
+|---|---|
+| `waybar/` | Legacy Waybar config and weather/update scripts (replaced by Quickshell) |
+| `walker/` | Walker launcher config; autostarted as a GApplication service |
+| `waypaper/` | Wallpaper picker config (hyprpaper backend, uses `~/.dotfiles/wallpapers`) |
+| `fcitx5/` | Fcitx5 + Bamboo (Telex) input method config |
+| `zsh/` | Zsh/Oh My Zsh/Powerlevel10k config and `install.sh` |
+| `kitty/`, `alacritty/`, `wezterm/` | Alternate terminal configs |
+| `zellij/` | Alternate multiplexer config, layouts, scripts |
+| `dunst/` | Dunst notification config |
+| `fonts/` | Bundled font archive |
+| `wallpapers/` | Wallpaper images |
+| `rust-utils/` | Rust tools: `sys-stats`, `net-stats`, `net-panel`, `stremio-mpris-bridge` |
+| `scripts/` | Utility scripts (commit messages, linters, browser reload, updates, fan control, `check-packages`) |
+| `systemd/` | `fancontrol-curve.service`; installed by `scripts/install-fancontrol-curve.sh` |
+| `docker-config/` | PHP/nginx Compose template and `base/setup-docker.sh` (not stowed: would create `~/base`) |
+| `laravel-config/` | PHPCS and Pint configs |
+| `cht.sh/`, `fzf-git/` | cheat.sh and fzf-git helper scripts |
+| `docs/` | Quickshell module specs and plans |
+| `docs-viewer/` | Bun/lerd app to browse docs with live reload |
+| `prompts/` | Agent prompts and setup notes |
+| `install.sh` | Third-party OpenAgentsControl installer; unrelated to `bootstrap.sh` |
 
-# AUR helper
-sudo pacman -S --needed git base-devel
-git clone https://aur.archlinux.org/paru.git /tmp/paru
-cd /tmp/paru && makepkg -si
+## Install
 
-# Hyprland + ecosystem
-paru -S hyprland swaybg waybar swaync qt6-wayland \
-  xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
-  grim slurp wl-clipboard nwg-look nwg-displays dunst
-
-# Terminal
-paru -S kitty ghostty alacritty wezterm tmux zellij fish
-# fisher is not installed via pacman here; bootstrap.sh sets it up
-# (or follow the Fish Shell section below).
-
-# Shell tools
-paru -S fzf fd ripgrep bat eza zoxide btop fastfetch
-
-# Neovim
-paru -S neovim
-
-# Media / files
-paru -S mpv mpv-mpris yazi gitui lazygit
-
-# Dev
-paru -S go php nodejs docker docker-compose traefik
-
-# Input / audio
-paru -S fcitx5 fcitx5-gtk fcitx5-qt fcitx5-bamboo wireplumber
-
-# Theming
-paru -S gtk3 gtk4 qt6ct
-```
-
-## Installation
+Requirements: Arch Linux, GNU Stow, sudo. AUR packages need `paru` or `yay`.
 
 ```bash
-git clone https://github.com/kienct/.dotfiles ~/.dotfiles
+git clone git@github.com:dlwlrmax/.dotfiles.git ~/.dotfiles
 cd ~/.dotfiles
+./bootstrap.sh --all
+./quickshell/install.sh
 ```
 
-### Bootstrap
+`bootstrap.sh` profiles: `--essential` (default), `--optional`, `--all`.
+Flags: `--dry-run`, `-y`, `--no-stow`, `--no-fisher`.
+
+What it does:
+
+- Installs the package lists defined in `bootstrap.sh`; skips already-installed
+  packages and skips AUR packages when no AUR helper exists.
+- Stows the packages above with `--ignore='install\.sh'`; existing conflicts
+  are reported and left untouched.
+- Seeds missing, gitignored `hypr/.config/hypr/lua/{monitors,workspaces,local}.lua`
+  from their `.lua.example` files.
+- Installs the repo's `post-merge` git hook (syncs selected configs after pull).
+- Installs fisher and its `FISHER_PLUGINS` (fzf.fish, tide, autopair, sponge).
+- Stows `traefik` into `/etc/traefik` only under `--all`, when that directory exists.
+
+`quickshell/install.sh` installs packages from
+`quickshell/.config/quickshell/deps/deps.list` (including `quickshell-git`) and
+builds `sys-stats`, `net-stats`, and `net-panel` into `~/.cargo/bin`.
+
+Optional after stowing:
 
 ```bash
-./bootstrap.sh --all
+./herdr/install.sh   # reinstall herdr plugins
+./zsh/install.sh     # only if using zsh instead of fish
 ```
-
-Installs the Dependencies block above in two layers — `--essential` (base, fish,
-editor, core CLI) and `--optional` (desktop, media, dev, theming) — with AUR
-names `sesh-bin`, `webtorrent-cli`, and `stremio`. It also stows the configs and
-sets up fisher with the plugins listed below.
-Run `./bootstrap.sh --help` for profiles (`--essential`, `--optional`, `--all`)
-and flags (`--dry-run`, `-y`, `--no-stow`, `--no-fisher`).
-
-Note: the root `install.sh` is a separate third-party OpenCode component
-installer, unrelated to this bootstrap script.
 
 ### Manual stow
 
 ```bash
-# Stow configs (use only what you need)
-stow -t ~ fish hypr rofi swaync mako            # core desktop (waybar -> quickshell)
-stow -t ~ quickshell mpv stremio                # live shell + media
-stow -t ~ opencode obscura wireplumber xdg-desktop-portal # CLI + audio/portal
-stow -t ~ ghostty tmux nvim gitui lazygit yazi   # terminal + dev (kitty unused)
-stow -t ~ gtk-3.0 gtk-4.0 qt6ct                # theming
-stow -t ~ portainer                             # containers
-# docker-config is not stowed (it would create ~/base);
-# run it via the docker-setup alias instead.
-```
+stow --ignore='install\.sh' -t ~ fish hypr rofi swaync mako
+stow --ignore='install\.sh' -t ~ quickshell mpv stremio
+stow --ignore='install\.sh' -t ~ opencode obscura wireplumber xdg-desktop-portal
+stow --ignore='install\.sh' -t ~ herdr
+stow --ignore='install\.sh' -t ~ ghostty tmux nvim gitui lazygit yazi
+stow --ignore='install\.sh' -t ~ gtk-3.0 gtk-4.0 qt6ct
+stow --ignore='install\.sh' -t ~ portainer
 
-hypr's per-machine lua modules (`lua/monitors.lua`, `lua/workspaces.lua`,
-`lua/local.lua`) are gitignored. Bootstrap seeds any missing one from its
-committed `lua/*.lua.example`; after a manual stow, do it by hand:
+sudo stow --ignore='install\.sh' -t /etc/traefik traefik
 
-```bash
 cd ~/.dotfiles/hypr/.config/hypr/lua
 for f in monitors workspaces local; do cp -n "$f.lua.example" "$f.lua"; done
 ```
 
-For configs that target paths outside `~/.config`, use explicit target:
+## Quickshell
 
-```bash
-stow -t /etc/traefik traefik
-```
+Hyprland autostart runs `qs -d` alongside `hyprpaper`, `waypaper --restore`,
+`walker --gapplication-service`, `hypridle`, and `wl-paste --watch cliphist store`.
 
-## Fish Shell
+Entry point: `~/.config/quickshell/shell.qml`. The bar supports drag-reordering
+widgets; Settings exposes visibility/order, dependency checks, sync, and backup.
+Quickshell exports `org.freedesktop.Notifications`.
 
-```bash
-# Install fisher plugin manager
-curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher
+`~/.config/quickshell/scripts/sync-configs.sh apply|collect` syncs the groups in
+`deps/sync.list`. `apply` pulls with `--ff-only`, backs up conflicting files under
+`~/.cache/dotfiles-stow-backup/`, protects machine-local
+`~/.config/opencode/{opencode.jsonc,cli.json}`, and restows; `collect` copies
+live files back and commits without pushing.
 
-# Plugins used (auto-installed via fish config)
-fisher install patrickf1/fzf.fish
-fisher install ilancosman/tide@v6
-fisher install jorgebucaran/autopair.fish
-fisher install meaningful-ooo/sponge
-fisher install franciscolourenco/done
-fisher install nickeb96/puffer-fish
-```
+`scripts/check-deps.sh` and `scripts/check-configs.sh` back the health panel.
 
-## Tmux
+## tmux
 
-```bash
-git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
-# Inside tmux: prefix + I to install plugins
-```
-
-Plugins: tmux-sensible, tmux-fzf, tmux-fingers, tmux-pain-control, tmux-yank, tmux-prefix-highlight, tmux-nerd-font-window-name, tmux.nvim, tmux-autoreload.
+`tmux.conf` clones tpm on first run and installs its plugins: tmux-sensible,
+catppuccin/tmux, tmux-yank, tmux-pain-control, tmux-fzf, tmux-nerd-font-window-name,
+tmux-fingers, tmux.nvim, tmux-autoreload. Prefix is `C-a`; session picker is
+`prefix + C-s` or `prefix + w` via `~/.local/bin/sesh-fzf`.
 
 ## Neovim
 
-Uses [LazyVim](https://www.lazyvim.org/). Custom plugins and keymaps in `nvim/.config/nvim/lua/`.
-
-First launch runs LazyVim bootstrap automatically.
+LazyVim bootstrap runs on first launch. Custom plugins, keymaps, and options live
+in `nvim/.config/nvim/lua/`. Keymap notes: `keymaps.md`.
 
 ## Docker
 
-```bash
-sudo systemctl enable --now docker
-sudo usermod -aG docker $USER
-# Re-login for group to take effect
-
-# Start dev stack
-cd ~/.dotfiles/docker-config/base
-docker compose up -d
-```
-
-## License
-
-MIT
+`docker-config/base/setup-docker.sh <hostname> <port>` copies the PHP/nginx stack
+into the current directory, renames services, rewrites host/port/nginx/Traefik
+labels, and generates a mkcert certificate under `traefik/`. Fish alias:
+`docker-setup`. The Compose file uses external network `traefik_net`.
