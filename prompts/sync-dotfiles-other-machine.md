@@ -45,6 +45,13 @@ selected under `apply` (keep all other existing selections unchanged):
 
 Then run `sync-configs.sh apply` again.
 
+If `stow opencode` fails with conflicts from legacy absolute directory symlinks
+(such as `commands`, `plugins`, `skills`, `tool`, `agents`, or `config` under
+`~/.config/opencode`), back up the conflicting symlinks to
+`~/.cache/dotfiles-stow-backup/$(date +%Y%m%d-%H%M%S)-$$/.config/opencode/`,
+remove dead symlinks reported in step 3, then run `sync-configs.sh apply` again.
+The script only backs up conflicting file links automatically.
+
 Fallback only if the script/hook does not exist yet:
 
 ```bash
@@ -94,10 +101,29 @@ Do not delete real files under `~/.config/opencode`.
 
 `~/.config/opencode/opencode.jsonc` is protected and intentionally NOT synced.
 Preserve everything already in it — especially provider headers/baseURL, existing
-permissions, MCP entries and machine-specific settings. Add or merge only these
-two keys inside the existing top-level `"agents"` object:
+permissions, MCP entries and machine-specific settings. Add or merge these
+permissions for the five ECC subagents inside the top-level `"agents"` object
+(create that object if it does not exist):
 
 ```json
+"planner": {
+  "permissions": [
+    { "action": "edit", "resource": "*", "effect": "deny" },
+    { "action": "shell", "resource": "*", "effect": "deny" },
+    { "action": "subagent", "resource": "*", "effect": "deny" }
+  ]
+},
+"tdd-guide": {
+  "permissions": [
+    { "action": "subagent", "resource": "*", "effect": "deny" }
+  ]
+},
+"verifier": {
+  "permissions": [
+    { "action": "edit", "resource": "*", "effect": "deny" },
+    { "action": "subagent", "resource": "*", "effect": "deny" }
+  ]
+},
 "coder": {
   "permissions": [
     { "action": "edit", "resource": "**/*.env*", "effect": "deny" },
@@ -129,9 +155,9 @@ command -v opencode
 opencode --version
 ```
 
-If `opencode` on `PATH` is 2.5.x, look for the native v2.6+ binary (for example
-`~/.opencode/native/opencode`) and use that; report the paths/versions. Do not
-install or upgrade packages without asking.
+If `opencode` on `PATH` is 2.5.x, look for the v2.6+ binary at
+`~/.opencode/bin/opencode` (or `~/.opencode/native/opencode`) and use that;
+report the paths/versions. Do not install or upgrade packages without asking.
 
 Reload OpenCode config / start a new session so the plugin picks up the updated
 config. Then verify the live agent list includes:
@@ -165,11 +191,11 @@ bar loads the synced QML cleanly. Confirm there are no new QML errors from
 
 ## 7. OpenPencil MCP note
 
-OpenPencil MCP is disabled locally through the ignored project file
-`.opencode/opencode.json`, not through git. If this machine's workspace should
-match, set `mcp.open-pencil.enabled` to `false` in that workspace file (or leave
-it unchanged if you want to keep OpenPencil enabled). Do not add it to the global
-`opencode.jsonc`.
+No OpenPencil MCP entry exists in the current repo or global runtime config. If
+this machine has one enabled, it is controlled through the ignored workspace file
+`.opencode/opencode.json`, not through git: set `mcp.open-pencil.enabled` to
+`false` there if you want it disabled (or leave it unchanged to keep it enabled).
+Do not add it to the global `opencode.jsonc`.
 
 ## 8. Final report
 
