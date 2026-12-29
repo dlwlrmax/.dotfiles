@@ -39,10 +39,15 @@ RowLayout {
     }
 
     Text {
+        // Fixed width keeps every MiniBar's track the same length regardless
+        // of how wide its detail string is.
         text: bar.detail
         color: bar.theme.subtext0
         font.pixelSize: bar.theme.fontSizeMin
         font.family: bar.theme.font
+        horizontalAlignment: Text.AlignRight
+        elide: Text.ElideLeft
+        Layout.preferredWidth: 104
     }
 
     Text {
