@@ -23,7 +23,8 @@ selection="$HOME/.local/state/quickshell/sync-selection.json"
 mkdir -p "$HOME/.cache"
 
 # Fake dotfiles: stand-ins for the real manifest rows under test —
-# swaync (apply row, post-cmd swaync-client -R) and the opencode package
+# swaync (apply row, post-cmd restarts swaync when it is running) and the
+# opencode package
 # that owns the collect targets.
 mkdir -p "$DOTFILES_DIR/swaync/.config/swaync" "$DOTFILES_DIR/opencode/.config/opencode/skills"
 printf 'repo config\n' > "$DOTFILES_DIR/swaync/.config/swaync/config.json"
@@ -90,7 +91,7 @@ out="$(bash "$engine" apply --dry-run --no-pull 2>/dev/null)"
 check "dry-run warns about the unknown group" grep -q "unknown apply group 'no-such-group'" <<< "$out"
 check "dry-run announces backing up the stray config" grep -q "backed up ~/.config/swaync/config.json" <<< "$out"
 check "dry-run announces the stow plan" grep -q "\[dry-run\] stow --restow swaync" <<< "$out"
-check "dry-run announces the post-cmd" grep -q "\[dry-run\] post-cmd: swaync-client -R" <<< "$out"
+check "dry-run announces the post-cmd" grep -qF "[dry-run] post-cmd: pgrep -x swaync >/dev/null 2>&1 && swaync-client -R || true" <<< "$out"
 check "dry-run reports the summary" grep -q "1 package(s) stowed, 0 error(s)" <<< "$out"
 check "dry-run leaves the stray file in place" test -f "$HOME/.config/swaync/config.json" -a ! -L "$HOME/.config/swaync/config.json"
 check "dry-run creates no backup dir" test ! -e "$HOME/.cache/dotfiles-stow-backup"
