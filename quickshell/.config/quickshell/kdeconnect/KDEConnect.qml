@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import qs.common
 
 // Bar indicator: phone glyph (red dot = unread), battery of the reachable
@@ -11,6 +10,7 @@ Item {
     id: root
     property Theme theme: ThemeStore
     property var dataSource: null
+    property var actions: null
     signal togglePanel(int centerX)
 
     readonly property var allDevices: dataSource ? dataSource.devices : []
@@ -139,11 +139,6 @@ Item {
         text: root.tipLines()
     }
 
-    Process {
-        id: ringProc
-        running: false
-    }
-
     MouseArea {
         id: clickArea
         anchors.fill: parent
@@ -153,10 +148,7 @@ Item {
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton) {
                 var target = root.connected.length > 0 ? root.connected[0] : null
-                if (target && !ringProc.running) {
-                    ringProc.command = ["kdeconnect-cli", "-d", target.id, "--ring"]
-                    ringProc.running = true
-                }
+                if (target && root.actions) root.actions.ring(target.id)
                 return
             }
             var win = root.window

@@ -15,10 +15,14 @@ Item {
     property bool anyConnected: false
     // False when kdeconnectd isn't on the session bus (panel offers to start it).
     property bool daemonUp: true
-    // Recently-dismissed nids (nid -> epoch ms). Stale polls landing
+    // Recently-dismissed nids (deviceId:nid -> epoch ms). Stale polls landing
     // inside the window get filtered so cleared items stay cleared.
     property var suppressed: ({})
     property bool refreshPending: false
+
+    function supKey(devId, nid) {
+        return String(devId === undefined || devId === null ? "" : devId) + ":" + String(nid)
+    }
 
     function pruneSuppressed(now) {
         var out = {}
@@ -33,6 +37,11 @@ Item {
     function applyDevices(devs) {
         var now = Date.now()
         pruneSuppressed(now)
+        var prev = {}
+        for (var p = 0; p < kdeData.devices.length; p++) {
+            var pd = kdeData.devices[p]
+            if (pd && pd.id !== undefined && pd.id !== null) prev[String(pd.id)] = pd
+        }
         var filtered = []
         for (var d = 0; d < devs.length; d++) {
             var dev = devs[d]
@@ -40,21 +49,25 @@ Item {
             var kept = []
             for (var i = 0; i < notifs.length; i++) {
                 var nid = notifs[i].id
-                if (suppressed[nid] !== undefined && now - suppressed[nid] < 60000) continue
+                var key = supKey(dev.id, nid)
+                if (suppressed[key] !== undefined && now - suppressed[key] < 60000) continue
                 kept.push(notifs[i])
             }
+            var candidate = dev
             if (kept.length !== notifs.length) {
                 var copy = {}
                 for (var k in dev) copy[k] = dev[k]
                 copy.notifications = kept
                 copy.notifCount = kept.length
-                filtered.push(copy)
-            } else {
-                filtered.push(dev)
+                candidate = copy
             }
+            var id = dev.id !== undefined && dev.id !== null ? String(dev.id) : ""
+            var old = prev[id]
+            // Reuse the old object when this device's payload is unchanged, so
+            // keyed panel models don't churn on changes to another device.
+            if (old && JSON.stringify(old) === JSON.stringify(candidate)) candidate = old
+            filtered.push(candidate)
         }
-            // A new array makes the panel recreate every card (losing reply drafts), so only
-        // assign when something actually changed.
         var sig = JSON.stringify(filtered)
         if (sig === _devicesSig) return
         _devicesSig = sig
@@ -116,17 +129,35 @@ Item {
 
     Process {
         id: fetchProc
+        property bool exited: false
+        property bool streamDone: false
         command: [theme.scriptDir + "/kdeconnect.sh"]
 
         stdout: StdioCollector {
             onStreamFinished: {
                 if (kdeData.applyJson(this.text)) Db.cachePut("kde", this.text)
-                if (kdeData.refreshPending) {
-                    kdeData.refreshPending = false
-                    if (!fetchProc.running) fetchProc.running = true
-                }
+                fetchProc.streamDone = true
+                kdeData._finishFetch()
             }
         }
+        onExited: {
+            fetchProc.exited = true
+            kdeData._finishFetch()
+        }
+        onRunningChanged: if (running) {
+            fetchProc.exited = false
+            fetchProc.streamDone = false
+        }
+    }
+
+    // Start a queued refresh only once both the process exit and its stdout
+    // stream have arrived, whichever fires last.
+    function _finishFetch() {
+        if (!fetchProc.exited || !fetchProc.streamDone || !refreshPending) return
+        refreshPending = false
+        fetchProc.exited = false
+        fetchProc.streamDone = false
+        fetchProc.running = true
     }
 
     // Safety-net poll only: kdeconnectd signals (below) drive updates.
@@ -173,10 +204,10 @@ Item {
         else refreshPending = true
     }
 
-    function stampSuppressed(nid) {
+    function stampSuppressed(devId, nid) {
         var m = {}
         for (var k in suppressed) m[k] = suppressed[k]
-        m[nid] = Date.now()
+        m[supKey(devId, nid)] = Date.now()
         suppressed = m
     }
 
@@ -193,7 +224,7 @@ Item {
             var devChanged = false
             for (var i = 0; i < notifs.length; i++) {
                 if (notifs[i].id !== nid) kept.push(notifs[i])
-                else { devChanged = true; stampSuppressed(nid) }
+                else { devChanged = true; stampSuppressed(dev.id, nid) }
             }
             if (devChanged) {
                 var copy = {}
@@ -206,7 +237,7 @@ Item {
         }
         if (changed) {
             kdeData.devices = devs
-        _devicesSig = JSON.stringify(devs)
+            _devicesSig = JSON.stringify(devs)
             Db.cacheInvalidate("kde")
             kdeData.refresh()
         }
@@ -225,7 +256,7 @@ Item {
             var devChanged = false
             for (var i = 0; i < notifs.length; i++) {
                 if (!notifs[i].dismissable) kept.push(notifs[i])
-                else { devChanged = true; stampSuppressed(notifs[i].id) }
+                else { devChanged = true; stampSuppressed(dev.id, notifs[i].id) }
             }
             if (devChanged) {
                 var copy = {}
@@ -238,7 +269,7 @@ Item {
         }
         if (changed) {
             kdeData.devices = devs
-        _devicesSig = JSON.stringify(devs)
+            _devicesSig = JSON.stringify(devs)
             Db.cacheInvalidate("kde")
             kdeData.refresh()
         }

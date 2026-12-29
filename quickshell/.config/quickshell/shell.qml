@@ -139,7 +139,7 @@ ShellRoot {
         NetPanel { anchors.fill: parent; dataSource: dp.netData; onClose: Panels.close() }
     }
     property Component panelKde: Component {
-        KDEConnectPanel { anchors.fill: parent; dataSource: dp.kdeData; onClose: Panels.close() }
+        KDEConnectPanel { anchors.fill: parent; dataSource: dp.kdeData; actions: dp.kdeActions; onClose: Panels.close() }
     }
     property Component panelBattery: Component {
         BatteryPanel { anchors.fill: parent; dataSource: dp.batteryData; onClose: Panels.close() }
@@ -345,6 +345,7 @@ ShellRoot {
                     showStats: Prefs.show("stats") && (Prefs.statsAllScreens
                                || screenScope.screenData.x === Math.min.apply(null, Quickshell.screens.map(sc => sc.x)))
                     kdeDataSource: dp.kdeData
+                    kdeActions: dp.kdeActions
                     notifDataSource: dp.notifData
                     cpuDataSource: dp.cpuData
                     netDataSource: dp.netData

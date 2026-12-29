@@ -33,6 +33,7 @@ Item {
         return Prefs.resolvedBarOrder()
     }
     property var kdeDataSource: null
+    property var kdeActions: null
     property var notifDataSource: null
     property var cpuDataSource: null
     property var netDataSource: null
@@ -310,6 +311,7 @@ Item {
             readonly property bool shown: true
             theme: bar.theme
             dataSource: bar.kdeDataSource
+            actions: bar.kdeActions
             onTogglePanel: centerX => bar.togglePanel("kde", centerX)
         }
     }

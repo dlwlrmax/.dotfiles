@@ -3,21 +3,52 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
 import qs.common
+import "../common/ListSync.js" as Sync
 
 Item {
     id: root
     property Theme theme: ThemeStore
     property bool active: false
-    property var dataSource: null  // shared KDEConnectData instance
+    property var dataSource: null  // shared KdeData instance
+    property var actions: null     // shared KdeActions controller
     signal close()
 
     property var devices: dataSource ? dataSource.devices : []
     readonly property bool daemonUp: dataSource ? dataSource.daemonUp : true
+    readonly property bool busy: !!(actions && actions.busy)
+
+    // Device keys are held in a ListModel and updated in place, like the
+    // notification panel: a new notification or battery tick only updates the
+    // affected card instead of rebuilding every card and losing expanded state.
+    ListModel { id: deviceModel }
+    property var devicesByKey: ({})
+
+    function syncDevices() {
+        var list = root.devices || []
+        var map = {}, keys = []
+        for (var i = 0; i < list.length; i++) {
+            var d = list[i] || {}
+            var key = d.id !== undefined && d.id !== null ? String(d.id) : "device-" + i
+            if (map[key] !== undefined) key = key + "#" + i
+            map[key] = d
+            keys.push(key)
+        }
+        devicesByKey = map
+        Sync.sync(deviceModel, keys)
+    }
+    onDevicesChanged: syncDevices()
+    Component.onCompleted: syncDevices()
 
     // Capped like the notification panel: content height up to the screen under the bar.
     readonly property real maxHeight: {
         var scr = root.QsWindow.window ? root.QsWindow.window.screen : null
         return Math.min(640, scr ? scr.height - theme.barHeight - theme.barPanelGap - 24 : 640)
+    }
+
+    onActiveChanged: {
+        if (!active) return
+        scrollView.contentY = 0
+        if (root.dataSource && root.dataSource.refresh) root.dataSource.refresh()
     }
 
     clip: true
@@ -26,12 +57,6 @@ Item {
 
     PanelBackground {
         anchors.fill: parent
-    }
-
-    KdeActions {
-        id: actions
-        theme: root.theme
-        dataSource: root.dataSource
     }
 
     Flickable {
@@ -56,22 +81,28 @@ Item {
                 title: "KDE Connect"
                 onClose: root.close()
 
+                Spinner {
+                    visible: root.busy
+                    theme: root.theme
+                    size: theme.fontSizeMin
+                }
+
                 Badge {
                     theme: root.theme
                     text: Glyphs.refresh + " Search"
                     clr: theme.blue
                     clickable: true
                     visible: root.daemonUp
-                    onClicked: actions.refreshDevices()
+                    onClicked: if (root.actions) root.actions.refreshDevices()
                 }
             }
 
             // Last action result (ping sent, reply failed, ...).
             Badge {
-                visible: actions.status !== ""
+                visible: !!root.actions && root.actions.status !== ""
                 theme: root.theme
-                text: actions.status
-                clr: actions.statusOk ? theme.green : theme.red
+                text: root.actions ? root.actions.status : ""
+                clr: root.actions && root.actions.statusOk ? theme.green : theme.red
                 Layout.maximumWidth: content.width
             }
 
@@ -96,7 +127,7 @@ Item {
                     pixelSize: theme.fontSize - 1
                     implicitHeight: 26
                     clickable: true
-                    onClicked: actions.startDaemon()
+                    onClicked: if (root.actions) root.actions.startDaemon()
                 }
             }
 
@@ -124,13 +155,13 @@ Item {
             }
 
             Repeater {
-                model: root.devices
+                model: deviceModel
 
                 DeviceCard {
-                    required property var modelData
+                    required property string k
                     theme: root.theme
-                    device: modelData
-                    actions: actions
+                    device: root.devicesByKey[k] || ({})
+                    actions: root.actions
                 }
             }
         }

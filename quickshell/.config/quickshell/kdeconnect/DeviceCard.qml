@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.common
+import "../common/ListSync.js" as Sync
 
 // One KDE Connect device: identity, battery, actions and grouped notifications.
 Rectangle {
@@ -12,6 +13,7 @@ Rectangle {
 
     // App name -> whether its group shows every message (default: just the latest).
     property var expandedGroups: ({})
+    readonly property var emptyGroup: ({ app: "", iconPath: "", items: [] })
 
     readonly property bool paired: device.paired !== false
     readonly property bool reachable: !!device.reachable
@@ -19,6 +21,11 @@ Rectangle {
     readonly property color batteryClr: !hasBattery ? theme.text
         : device.battery < 20 ? theme.red : device.battery < 50 ? theme.yellow : theme.green
     readonly property var notifs: device.notifications || []
+
+    // Group and notification delegates are keyed and updated in place: new
+    // notifications or a battery tick keep expanded/reply state intact.
+    ListModel { id: groupModel }
+    property var groupsByKey: ({})
 
     function deviceGlyph(type) {
         switch (type) {
@@ -52,6 +59,23 @@ Rectangle {
         m[app] = !m[app]
         expandedGroups = m
     }
+
+    function syncGroups() {
+        var list = card.paired ? card.grouped(card.notifs) : []
+        var map = {}, keys = []
+        for (var i = 0; i < list.length; i++) {
+            var g = list[i]
+            var key = g.app !== undefined && g.app !== null ? String(g.app) : "App"
+            if (map[key] !== undefined) key = key + "#" + i
+            map[key] = g
+            keys.push(key)
+        }
+        groupsByKey = map
+        Sync.sync(groupModel, keys)
+    }
+    onNotifsChanged: syncGroups()
+    onPairedChanged: syncGroups()
+    Component.onCompleted: syncGroups()
 
     Layout.fillWidth: true
     implicitHeight: col.implicitHeight + 20
@@ -226,13 +250,32 @@ Rectangle {
         }
 
         Repeater {
-            model: card.paired ? card.grouped(card.notifs) : []
+            model: groupModel
 
             delegate: Rectangle {
                 id: group
-                required property var modelData
-                readonly property bool multi: modelData.items.length > 1
-                readonly property bool open: !!card.expandedGroups[modelData.app]
+                required property string k
+                readonly property var groupData: card.groupsByKey[k] || card.emptyGroup
+                readonly property bool multi: groupData.items.length > 1
+                readonly property bool open: !!card.expandedGroups[groupData.app]
+                property var itemsById: ({})
+                ListModel { id: itemModel }
+
+                function syncItems() {
+                    var items = group.groupData.items || []
+                    var map = {}, keys = []
+                    for (var i = 0; i < items.length; i++) {
+                        var n = items[i] || {}
+                        var key = n.id !== undefined && n.id !== null ? String(n.id) : "item-" + i
+                        if (map[key] !== undefined) key = key + "#" + i
+                        map[key] = n
+                        keys.push(key)
+                    }
+                    itemsById = map
+                    Sync.sync(itemModel, keys)
+                }
+                onGroupDataChanged: syncItems()
+                Component.onCompleted: syncItems()
 
                 Layout.fillWidth: true
                 implicitHeight: gcol.implicitHeight + 16
@@ -247,7 +290,7 @@ Rectangle {
                     height: 40
                     enabled: group.multi
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: card.toggleGroup(group.modelData.app)
+                    onClicked: card.toggleGroup(group.groupData.app)
                 }
 
                 ColumnLayout {
@@ -262,13 +305,13 @@ Rectangle {
 
                         AppAvatar {
                             theme: card.theme
-                            name: group.modelData.app
-                            iconPath: group.modelData.iconPath
+                            name: group.groupData.app
+                            iconPath: group.groupData.iconPath
                             size: 24
                         }
 
                         Text {
-                            text: group.modelData.app
+                            text: group.groupData.app
                             color: theme.text
                             font.pixelSize: theme.fontSize - 1
                             font.bold: true
@@ -280,7 +323,7 @@ Rectangle {
                         Badge {
                             visible: group.multi
                             theme: card.theme
-                            text: group.modelData.items.length
+                            text: group.groupData.items.length
                             clr: theme.blue
                         }
 
@@ -294,12 +337,14 @@ Rectangle {
                     }
 
                     Repeater {
-                        model: group.open ? group.modelData.items : group.modelData.items.slice(0, 1)
+                        model: itemModel
 
                         PhoneNotification {
-                            required property var modelData
+                            required property string k
+                            required property int index
+                            visible: group.open || index === 0
                             theme: card.theme
-                            notif: modelData
+                            notif: group.itemsById[k] || ({})
                             actions: card.actions
                         }
                     }

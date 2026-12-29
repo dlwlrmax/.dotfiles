@@ -5,11 +5,13 @@ import Quickshell.Io
 import QtQuick
 import qs.common
 import qs.providers
+import qs.kdeconnect
 
 Item {
     id: root
     property Theme theme: ThemeStore
     property alias kdeData: kdeData
+    property alias kdeActions: kdeActions
     property alias notifServer: notifData.notifServer
     property alias notifData: notifData
     property alias cpuData: cpuData
@@ -36,6 +38,7 @@ Item {
 
     // ── Providers (one file each, see providers/) ───────────
     KdeData { id: kdeData; theme: root.theme }
+    KdeActions { id: kdeActions; theme: root.theme; dataSource: kdeData }
     NotifData { id: notifData; theme: root.theme }
     CpuData { id: cpuData; statPollMs: root.statPollMs }
     NetData { id: netData; statPollMs: root.statPollMs }
