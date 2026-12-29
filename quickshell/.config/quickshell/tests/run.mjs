@@ -539,6 +539,42 @@ test("KDE group name containing colon matches Ferdium summary", () => {
 test("astral HTML entities decode to full code points", () => {
     assert.equal(M.matches(M.parse(ferdium("Quân", "Lễ 😀")), M.parse(kdeN("Zalo", "Quân: Lễ &#x1F600;"))), true)
 })
+test("cumulative body over 16KB keeps newest message matchable", () => {
+    const old = "A: " + "old ".repeat(5000)
+    const pk = M.parse(kdeN("Zalo", "Group:\u00a0X: " + old + "<br/>B: new msg"))
+    assert.equal(M.matches(M.parse(ferdium("Nhóm: X", "B: new msg")), pk), true)
+    assert.equal(M.latestEntries(pk).some((e) => e.sender === "a"), false)
+})
+test("direct message over 16KB matches after prefix stripping", () => {
+    const msg = "x".repeat(20000)
+    assert.equal(M.matches(M.parse(ferdium("Quân", msg)), M.parse(kdeN("Zalo", "Quân: " + msg))), true)
+})
+test("marker-only chunks produce no bogus core and reset latest", () => {
+    const cases = [
+        kdeN("Zalo", "Quân: [Photo]"),
+        kdeN("Zalo", "Group:\u00a0X: A: [Photo]"),
+        kdeN("Zalo", "Group:\u00a0X: A: hello<br/>[Photo]"),
+        kdeN("Zalo", "Quân: hello<br/>[Photo]"),
+        kdeN("Zalo", "Group:\u00a0X: A: hello<br/>A: [Photo]")
+    ]
+    for (const k of cases) {
+        const pk = M.parse(k)
+        const entries = M.latestEntries(pk)
+        assert.equal(entries.some((e) => e.core === "a:" || e.core === "quân:" || e.core === "quân"), false)
+        assert.equal(entries.length, 0)
+        assert.equal(M.matches(M.parse(ferdium("Nhóm: X", "A: hello")), pk), false)
+        assert.equal(M.matches(M.parse(ferdium("Quân", "hello")), pk), false)
+    }
+})
+test("literal bracket text in message body is not stripped", () => {
+    assert.equal(M.matches(M.parse(ferdium("Quân", "Look [Photo]")), M.parse(kdeN("Zalo", "Quân: Look"))), false)
+    assert.equal(M.matches(M.parse(ferdium("Quân", "Look [Photo] more")), M.parse(kdeN("Zalo", "Quân: Look more"))), false)
+})
+test("direct multiline message with label-like second line stays matchable", () => {
+    const f = ferdium("Quân", "hello\nNote: x")
+    const k = kdeN("Zalo", "Quân: hello\nNote: x")
+    assert.equal(M.matches(M.parse(f), M.parse(k)), true)
+})
 
 // ── LauncherLogic: file picker ──
 console.log("LauncherLogic file picker")

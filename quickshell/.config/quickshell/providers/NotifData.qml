@@ -299,24 +299,36 @@ Item {
             return
         }
 
+        var related = findRelated(notif)
+        var oldBody = related && related.kind === "update" ? related.body : undefined
+
+        if (related && related.kind === "dup") {
+            notif.tracked = false   // phone re-sent the same text: no popup/sound/row
+            watchReplacement(notif)
+            return
+        }
+
         // Cross-app mirror (Ferdium + KDE Connect relay of the same
         // message): same sender + same core within mirrorWindowSec from
         // a different app collapses to the first arrival. Dropped here
-        // means no popup, no sound, no DB row for the duplicate.
+        // means no popup, no sound, no DB row for the duplicate. Keep
+        // watching it: KDE reuses this notification object for later
+        // cumulative updates, which may carry a new non-mirror message.
         if (isMirror(notif)) {
+            maybeCopyOtp(notif, oldBody)
             notif.tracked = false
+            watchReplacement(notif)
             return
         }
 
-        var related = findRelated(notif)
-        if (related && related.kind === "dup") {
-            notif.tracked = false   // phone re-sent the same text: no popup/sound/row
-            return
-        }
-        var oldBody = related && related.kind === "update" ? related.body : undefined
         if (related) replaceCumulative(related)
 
         maybeCopyOtp(notif, oldBody)
+        activateNotification(notif)
+        watchReplacement(notif)
+    }
+
+    function activateNotification(notif) {
         notif.tracked = true
         addNotifTime(notif)
         rememberMirror(notif)
@@ -324,7 +336,6 @@ Item {
         count = activeNotifs.length
         tryPlaySound()
         newNotification(notif)
-        watchReplacement(notif)
         // Debounce: bursts of notifications otherwise reload the whole
         // history table per message. markRead/delete paths still call
         // refreshHistory() synchronously for immediate UX.
@@ -347,22 +358,42 @@ Item {
     // same id (replaces_id). The server updates the live object in place and no
     // new notification signal fires, so popups/history would keep the old text.
     function watchReplacement(notif) {
+        if (notif._replacementWatch) return
+        notif._replacementWatch = true
         var lastSummary = notif.summary || ""
         var lastBody = notif.body || ""
         // One function object per notif: Qt.callLater collapses summary+body
         // changes from the same replacement into a single update.
         var apply = function() {
-            if (!notif.tracked) return
             var nowSummary = notif.summary || ""
             var nowBody = notif.body || ""
             if (nowSummary === lastSummary && nowBody === lastBody) return
             var prevBody = lastBody
             lastSummary = nowSummary
             lastBody = nowBody
-            handleReplaced(notif, prevBody)
+            if (notif.tracked) handleReplaced(notif, prevBody)
+            else handleSuppressedReplacement(notif, prevBody)
         }
         notif.summaryChanged.connect(function() { Qt.callLater(apply) })
         notif.bodyChanged.connect(function() { Qt.callLater(apply) })
+    }
+
+    // A mirror/dup-dropped notification was updated in place (KDE cumulative
+    // body): keep it silent while it still mirrors another app, or promote it
+    // once it carries a genuinely new message.
+    function handleSuppressedReplacement(notif, oldBody) {
+        var related = findRelated(notif)
+        maybeCopyOtp(notif, oldBody)
+        if (related && related.kind === "dup") {
+            notif.tracked = false
+            return
+        }
+        if (isMirror(notif)) {
+            notif.tracked = false
+            return
+        }
+        if (related) replaceCumulative(related)
+        activateNotification(notif)
     }
 
     function handleReplaced(notif, oldBody) {

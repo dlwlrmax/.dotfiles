@@ -13,7 +13,8 @@
 // handled when they arrived).
 
 var BR = "\u0001"
-var MAX_INPUT = 16384
+var MAX_CORE = 16384
+var MAX_RAW = 1048576
 
 function fromCodePoint(cp) {
     if (!isFinite(cp) || cp < 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) return ""
@@ -34,7 +35,7 @@ function decodeEntities(s) {
 // sentinel so cumulative-body chunks stay distinguishable; raw newlines are
 // kept because a single message can span several lines.
 function prepare(s) {
-    return decodeEntities(String(s || "").slice(0, MAX_INPUT))
+    return decodeEntities(String(s || ""))
         .replace(/<br\s*\/?>/gi, BR)
         // <[^>]*> is quadratic on many unclosed '<' (freezes QJSEngine).
         .replace(/<[^<>]*>/g, "")
@@ -45,19 +46,13 @@ function norm(s) {
     return String(s || "").replace(/\s+/g, " ").trim().toLowerCase()
 }
 
-var MEDIA_BRACKET = /\[\s*(?:photo|photos|image|images|hình ảnh|hinh anh|ảnh)\s*\]/gi
-var LINK_BRACKET = /\[\s*link\s*\]/gi
-var CONTACT_BRACKET = /\[\s*(?:contact|contact card|danh thiếp|danh thiep)\s*\]/gi
+// Markers only count at message boundaries. Deleting them anywhere would make
+// distinct literal text ("Look [Photo] more") equal "Look more".
+var MARKER_SRC = "\\[\\s*(?:photo|photos|image|images|hình ảnh|hinh anh|ảnh|link|contact|contact card|danh thiếp|danh thiep)\\s*\\]"
+var LEADING_MARKER = new RegExp("^\\s*(?:" + MARKER_SRC + "\\s*)+", "i")
+// A relay marker appended on its own trailing line: "...text\n[Photo] ".
+var TRAILING_LINE_MARKER = new RegExp("\\s*\\n\\s*(?:" + MARKER_SRC + "\\s*)+$", "i")
 var MEDIA_EMOJI = /^[📷🔗🎥🎙📄📹🖼🎞🎧📸\uFE0F]+\s*/u
-
-function normCore(text) {
-    var s = String(text || "")
-    s = s.replace(MEDIA_BRACKET, " ")
-    s = s.replace(LINK_BRACKET, " ")
-    s = s.replace(CONTACT_BRACKET, " ")
-    s = s.replace(MEDIA_EMOJI, "")
-    return norm(s)
-}
 
 // Leading punctuation/emoji/symbol decorations are stripped, but letters and
 // numbers from any script (CJK, Cyrillic, ...) are preserved.
@@ -71,6 +66,35 @@ function isDecoration(cp) {
     if (cp >= 0xFE00 && cp <= 0xFE0F) return true
     if (cp >= 0x1F000 && cp <= 0x1FAFF) return true
     return false
+}
+
+function hasMeaningfulText(core) {
+    if (!core) return false
+    for (var i = 0; i < core.length;) {
+        var cp = core.charCodeAt(i)
+        var step = 1
+        if (cp >= 0xD800 && cp <= 0xDBFF && i + 1 < core.length) {
+            var lo = core.charCodeAt(i + 1)
+            if (lo >= 0xDC00 && lo <= 0xDFFF) {
+                cp = ((cp - 0xD800) << 10) + (lo - 0xDC00) + 0x10000
+                step = 2
+            }
+        }
+        if (!isDecoration(cp)) return true
+        i += step
+    }
+    return false
+}
+
+function normCore(text) {
+    var s = String(text || "")
+    s = s.replace(LEADING_MARKER, " ")
+    s = s.replace(MEDIA_EMOJI, "")
+    s = s.replace(LEADING_MARKER, " ")
+    s = s.replace(TRAILING_LINE_MARKER, "")
+    var out = norm(s)
+    if (out.length > MAX_CORE) out = out.slice(0, MAX_CORE)
+    return out
 }
 
 function stripLeadingDecorations(s) {
@@ -93,48 +117,25 @@ function cleanSender(s) {
     return norm(t.replace(/\s+(?:mentioned you|mentioned all|nhắc đến bạn|nhắc đến tất cả)\s*$/i, ""))
 }
 
-// "Name: message" -> { sender, core }, or null when there is no plausible
-// sender prefix (URL, label-without-message, etc.).
-function parsePrefixed(text, fallbackSender) {
+// "Name: message" -> { sender, core, raw }. A recognized prefix with an empty
+// core ("A: [Photo]") returns core="" instead of null so callers do not fall
+// back to parsing the whole string into a bogus "a:" core.
+function splitPrefix(text) {
     var s = String(text || "").replace(new RegExp(BR, "g"), "\n").replace(/^\s+|\s+$/g, "")
     if (!s) return null
     var m = s.match(/^([^<>\n:]{1,80}?)\s*:\s*([\s\S]+)$/)
-    if (m) {
-        var rawSender = m[1].trim()
-        var rest = m[2].trim()
-        // Reject "https: //..." and similar URL false splits.
-        if (!/^\s*\/\//.test(rest) && !/https?$/i.test(rawSender)) {
-            var sender = cleanSender(rawSender)
-            var core = normCore(rest)
-            if (sender && core) return { sender: sender, core: core }
-        }
-    }
-    var fb = cleanSender(fallbackSender || "")
-    var coreFb = normCore(s)
-    if (!fb || !coreFb) return null
-    return { sender: fb, core: coreFb }
+    if (!m) return null
+    var rawSender = m[1].trim()
+    var rest = m[2].trim()
+    // Reject "https: //..." and similar URL false splits.
+    if (/^\s*\/\//.test(rest) || /https?$/i.test(rawSender)) return null
+    var sender = cleanSender(rawSender)
+    if (!sender) return null
+    return { sender: sender, core: normCore(rest), raw: s }
 }
 
-// Direct-chat bodies can legitimately start with "Note: ..."; the summary
-// carries the real sender there, so also keep the unprefixed interpretation.
 function msgKey(msg) {
     return msg.sender + "\u0000" + msg.core
-}
-
-function parseCandidates(text, fallbackSender, directContext) {
-    var out = []
-    var seen = Object.create(null)
-    var primary = parsePrefixed(text, fallbackSender)
-    if (primary) { out.push(primary); seen[msgKey(primary)] = true }
-    if (directContext) {
-        var fb = cleanSender(fallbackSender || "")
-        var core = normCore(String(text || "").replace(new RegExp(BR, "g"), "\n").trim())
-        if (fb && core) {
-            var msg = { sender: fb, core: core }
-            if (!seen[msgKey(msg)]) { out.push(msg); seen[msgKey(msg)] = true }
-        }
-    }
-    return out
 }
 
 function addMessage(list, seen, msg) {
@@ -143,6 +144,34 @@ function addMessage(list, seen, msg) {
     if (seen[key]) return
     seen[key] = true
     list.push(msg)
+}
+
+function parseCandidates(text, fallbackSender, directContext) {
+    var out = []
+    var seen = Object.create(null)
+    var s = String(text || "").replace(new RegExp(BR, "g"), "\n").replace(/^\s+|\s+$/g, "")
+    if (!s) return out
+    var pref = splitPrefix(s)
+    if (pref) {
+        if (!pref.core || !hasMeaningfulText(pref.core)) return out
+        addMessage(out, seen, { sender: pref.sender, core: pref.core })
+        if (directContext) {
+            // Direct-chat bodies can legitimately start with "Note: ..."; the
+            // summary carries the real sender there, so also keep the
+            // unprefixed interpretation.
+            var fb = cleanSender(fallbackSender || "")
+            var coreFb = normCore(s)
+            if (fb && hasMeaningfulText(coreFb))
+                addMessage(out, seen, { sender: fb, core: coreFb })
+        }
+        return out
+    }
+    var fb2 = cleanSender(fallbackSender || "")
+    if (!fb2) return out
+    var core = normCore(s)
+    if (hasMeaningfulText(core))
+        addMessage(out, seen, { sender: fb2, core: core })
+    return out
 }
 
 function linePrefixSender(line) {
@@ -176,19 +205,28 @@ function parseChunk(chunk, fallbackSender, list, seen, directContext) {
     }
     if (allPrefixed && nonblank >= 2) {
         var senderForLine = wholeCandidates.length ? wholeCandidates[0].sender : cleanSender(fallbackSender || "")
-        var lastLineCandidates = []
+        var finalLineCandidates = []
         for (var i = 0; i < lines.length; i++) {
             var line = lines[i].trim()
             if (!line) continue
             var parsed = parseCandidates(line, senderForLine, directContext)
             for (var p = 0; p < parsed.length; p++) addMessage(list, seen, parsed[p])
-            if (parsed.length) {
-                lastLineCandidates = parsed
-                senderForLine = parsed[0].sender
-            }
+            if (parsed.length) senderForLine = parsed[0].sender
+            // The last line decides the newest message, including a marker-only
+            // line that yields no matchable core (terminal []).
+            finalLineCandidates = parsed
         }
-        if (lastLineCandidates.length) return lastLineCandidates
-        return latest
+        if (directContext && finalLineCandidates.length) {
+            // Keep the whole-chunk interpretation too: a direct multiline
+            // message whose second line looks like "Note: x" must stay
+            // matchable as one message.
+            var out = []
+            var outSeen = Object.create(null)
+            for (var a = 0; a < latest.length; a++) addMessage(out, outSeen, latest[a])
+            for (var b = 0; b < finalLineCandidates.length; b++) addMessage(out, outSeen, finalLineCandidates[b])
+            return out
+        }
+        return finalLineCandidates.length ? finalLineCandidates : []
     }
 
     // Same-sender multiline burst: split where the first sender speaks again.
@@ -220,9 +258,9 @@ function parseChunk(chunk, fallbackSender, list, seen, directContext) {
     for (var q = 0; q < segments.length; q++) {
         var segCandidates = parseCandidates(segments[q], firstSender, directContext)
         for (var c = 0; c < segCandidates.length; c++) addMessage(list, seen, segCandidates[c])
-        if (segCandidates.length) lastSegmentCandidates = segCandidates
+        lastSegmentCandidates = segCandidates
     }
-    return lastSegmentCandidates.length ? lastSegmentCandidates : latest
+    return lastSegmentCandidates.length ? lastSegmentCandidates : []
 }
 
 function parseBody(bodyText, baseFallback, directContext) {
@@ -240,6 +278,10 @@ function parseBody(bodyText, baseFallback, directContext) {
             latest = chunkLatest
             // First candidate is the explicit "Sender: msg" parse when present.
             lastSender = chunkLatest[0].sender
+        } else if (pieces[i].trim()) {
+            // Marker-only trailing chunk (e.g. "[Photo]"): latest is not the
+            // previous text message anymore.
+            latest = []
         }
     }
     return { msgs: msgs, latest: latest }
@@ -263,8 +305,20 @@ function groupCuts(groupRest) {
 
 function parse(notif) {
     var n = notif || {}
-    var summaryPlain = prepare(n.summary || "").replace(new RegExp(BR, "g"), " ")
-    var bodyPrepared = prepare(n.body || "")
+    var rawSummary = String(n.summary || "")
+    var summaryPlain = prepare(rawSummary.slice(0, 4096)).replace(new RegExp(BR, "g"), " ")
+    var rawBody = String(n.body || "")
+    if (rawBody.length > MAX_RAW) {
+        // Preserve the relay/group head plus the newest tail of a cumulative
+        // body; the leading cap used to discard the newest messages.
+        if (/<br\s*\/?>/i.test(rawBody)) {
+            var headKeep = 4096
+            rawBody = rawBody.slice(0, headKeep) + "<br/>" + rawBody.slice(rawBody.length - (MAX_RAW - headKeep))
+        } else {
+            rawBody = rawBody.slice(0, MAX_RAW)
+        }
+    }
+    var bodyPrepared = prepare(rawBody)
     var groupMatch = bodyPrepared.match(/^\s*Group\s*:\s*([\s\S]*)$/i)
     var summaryGroup = summaryPlain.match(/^\s*(?:Nhóm|Group)\s*:\s*([^\n]+)$/i)
 
