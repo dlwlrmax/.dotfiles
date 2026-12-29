@@ -20,4 +20,5 @@ Red-Green-Refactor using the `tdd-workflow` skill.
   state why and name the substitute check.
 - Use project-defined coverage thresholds; do not invent one.
 - Do not weaken tests or add unrelated cleanup to make a check pass.
-- Escalate specification gaps to the orchestrator instead of guessing.
+- Do not edit secrets (`.env*`, `*.key`, `*.secret`), `node_modules/**`, or `.git/**`.
+- Do not spawn subagents. Escalate specification gaps to the orchestrator instead of guessing.

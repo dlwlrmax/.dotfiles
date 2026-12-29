@@ -40,6 +40,14 @@
       "orchestratorPrompt": "Use @eyes when an image or screenshot is attached/referenced and you cannot view it; give it the file path and ask for a faithful structured description.",
       "skills": [],
       "mcps": []
+    },
+    "debugger": {
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "variant": "high",
+      "description": "Debugging specialist: reproduces failures, isolates root cause with evidence, and applies the smallest fix with a regression test.",
+      "orchestratorPrompt": "Use @debugger for root-cause investigation and fixing failing tests or bugs when the cause is not yet clear from quick inspection.",
+      "skills": ["verification-loop", "tdd-workflow"],
+      "mcps": []
     }
   },
   "presets": {

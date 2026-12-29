@@ -159,6 +159,11 @@
     },
     "tdd-guide": {
       "permissions": [
+        { "action": "edit", "resource": "*.env*", "effect": "deny" },
+        { "action": "edit", "resource": "*.key", "effect": "deny" },
+        { "action": "edit", "resource": "*.secret", "effect": "deny" },
+        { "action": "edit", "resource": "*node_modules/*", "effect": "deny" },
+        { "action": "edit", "resource": "*.git/*", "effect": "deny" },
         { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
@@ -170,11 +175,11 @@
     },
     "coder": {
       "permissions": [
-        { "action": "edit", "resource": "**/*.env*", "effect": "deny" },
-        { "action": "edit", "resource": "**/*.key", "effect": "deny" },
-        { "action": "edit", "resource": "**/*.secret", "effect": "deny" },
-        { "action": "edit", "resource": "node_modules/**", "effect": "deny" },
-        { "action": "edit", "resource": ".git/**", "effect": "deny" },
+        { "action": "edit", "resource": "*.env*", "effect": "deny" },
+        { "action": "edit", "resource": "*.key", "effect": "deny" },
+        { "action": "edit", "resource": "*.secret", "effect": "deny" },
+        { "action": "edit", "resource": "*node_modules/*", "effect": "deny" },
+        { "action": "edit", "resource": "*.git/*", "effect": "deny" },
         { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
@@ -182,6 +187,16 @@
       "permissions": [
         { "action": "shell", "resource": "*", "effect": "deny" },
         { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "debugger": {
+      "permissions": [
+        { "action": "edit", "resource": "*.env*", "effect": "deny" },
+        { "action": "edit", "resource": "*.key", "effect": "deny" },
+        { "action": "edit", "resource": "*.secret", "effect": "deny" },
+        { "action": "edit", "resource": "*node_modules/*", "effect": "deny" },
+        { "action": "edit", "resource": "*.git/*", "effect": "deny" },
         { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     }

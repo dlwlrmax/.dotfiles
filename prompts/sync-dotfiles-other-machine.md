@@ -71,11 +71,12 @@ machine-local and must never be replaced by the repo copies.
 test -e ~/.config/quickshell/common/BarAction.qml
 test -e ~/.config/quickshell/volume/PrivacyWidget.qml
 test -e ~/.config/opencode/oh-my-opencode-slim/coder.md
+test -e ~/.config/opencode/oh-my-opencode-slim/debugger.md
 test -e ~/.config/opencode/oh-my-opencode-slim/eyes.md
 ```
 
-Verify `~/.config/opencode/oh-my-opencode-slim.json` contains both `coder` and
-`eyes` under `agents` (plus the existing `planner`, `tdd-guide`, `verifier`):
+Verify `~/.config/opencode/oh-my-opencode-slim.json` contains all six subagents
+under `agents`: `planner`, `tdd-guide`, `verifier`, `coder`, `eyes`, `debugger`:
 
 ```bash
 python3 - <<'PY'
@@ -102,7 +103,7 @@ Do not delete real files under `~/.config/opencode`.
 `~/.config/opencode/opencode.jsonc` is protected and intentionally NOT synced.
 Preserve everything already in it — especially provider headers/baseURL, existing
 permissions, MCP entries and machine-specific settings. Add or merge these
-permissions for the five ECC subagents inside the top-level `"agents"` object
+permissions for the six ECC subagents inside the top-level `"agents"` object
 (create that object if it does not exist):
 
 ```json
@@ -115,6 +116,11 @@ permissions for the five ECC subagents inside the top-level `"agents"` object
 },
 "tdd-guide": {
   "permissions": [
+    { "action": "edit", "resource": "*.env*", "effect": "deny" },
+    { "action": "edit", "resource": "*.key", "effect": "deny" },
+    { "action": "edit", "resource": "*.secret", "effect": "deny" },
+    { "action": "edit", "resource": "*node_modules/*", "effect": "deny" },
+    { "action": "edit", "resource": "*.git/*", "effect": "deny" },
     { "action": "subagent", "resource": "*", "effect": "deny" }
   ]
 },
@@ -126,11 +132,11 @@ permissions for the five ECC subagents inside the top-level `"agents"` object
 },
 "coder": {
   "permissions": [
-    { "action": "edit", "resource": "**/*.env*", "effect": "deny" },
-    { "action": "edit", "resource": "**/*.key", "effect": "deny" },
-    { "action": "edit", "resource": "**/*.secret", "effect": "deny" },
-    { "action": "edit", "resource": "node_modules/**", "effect": "deny" },
-    { "action": "edit", "resource": ".git/**", "effect": "deny" },
+    { "action": "edit", "resource": "*.env*", "effect": "deny" },
+    { "action": "edit", "resource": "*.key", "effect": "deny" },
+    { "action": "edit", "resource": "*.secret", "effect": "deny" },
+    { "action": "edit", "resource": "*node_modules/*", "effect": "deny" },
+    { "action": "edit", "resource": "*.git/*", "effect": "deny" },
     { "action": "subagent", "resource": "*", "effect": "deny" }
   ]
 },
@@ -138,6 +144,16 @@ permissions for the five ECC subagents inside the top-level `"agents"` object
   "permissions": [
     { "action": "shell", "resource": "*", "effect": "deny" },
     { "action": "edit", "resource": "*", "effect": "deny" },
+    { "action": "subagent", "resource": "*", "effect": "deny" }
+  ]
+},
+"debugger": {
+  "permissions": [
+    { "action": "edit", "resource": "*.env*", "effect": "deny" },
+    { "action": "edit", "resource": "*.key", "effect": "deny" },
+    { "action": "edit", "resource": "*.secret", "effect": "deny" },
+    { "action": "edit", "resource": "*node_modules/*", "effect": "deny" },
+    { "action": "edit", "resource": "*.git/*", "effect": "deny" },
     { "action": "subagent", "resource": "*", "effect": "deny" }
   ]
 }
@@ -163,6 +179,7 @@ Reload OpenCode config / start a new session so the plugin picks up the updated
 config. Then verify the live agent list includes:
 
 - `coder` — subagent, model `opencode-go/deepseek-v4.1-flash`, variant `high`
+- `debugger` — subagent, model `opencode-go/deepseek-v4.1-flash`, variant `high`
 - `eyes` — subagent, model `opencode-go/claude-haiku-5-5`, read-only permissions
 
 If the native binary supports `--standalone debug agents`, its output is a valid
@@ -203,9 +220,9 @@ Report concisely:
 
 - `git -C ~/.dotfiles rev-parse --short HEAD` and branch
 - whether `sync-configs.sh apply` succeeded and which groups were restowed
-- confirmation of the four synced files + coder/eyes entries
+- confirmation of the synced files + coder/debugger/eyes entries
 - whether dead symlinks were found/removed
-- exact `opencode` path/version and whether `coder`/`eyes` are loaded with the
-  expected models/permissions
+- exact `opencode` path/version and whether `coder`/`debugger`/`eyes` are loaded
+  with the expected models/permissions
 - Quickshell test result and live `qs` status
 - exact errors or skipped checks; do not claim success without command evidence
