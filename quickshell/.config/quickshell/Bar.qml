@@ -583,7 +583,8 @@ Item {
                     Layout.fillHeight: true
                     Layout.fillWidth: isMprisWidget && !bar.narrow
                     Layout.minimumWidth: isMprisWidget && !bar.narrow ? sepSpace + 60 : implicitWidth
-                    Layout.preferredWidth: isMprisWidget && !bar.narrow ? sepSpace + 180 : implicitWidth
+                    // Natural width lets the auto-sized island grow up to sideAvailable.
+                    Layout.preferredWidth: implicitWidth
                     Layout.maximumWidth: isMprisWidget && !bar.narrow ? 9999 : implicitWidth
                     Layout.preferredHeight: implicitHeight
 
