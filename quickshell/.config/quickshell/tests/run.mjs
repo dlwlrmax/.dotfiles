@@ -450,6 +450,96 @@ test("newestFirst: single sender block", () => {
         ["Nhà mình: <b>Trang</b>", "Sent 2 photos.", "Sent a photo."])
 })
 
+// ── Mirror (Ferdium + KDE Connect duplicate matching) ──
+const M = load("notification/Mirror.js", ["parse", "matches", "latestEntries"])
+const ferdium = (summary, body) => ({ appName: "Ferdium", summary, body })
+const kdeN = (summary, body) => ({ appName: "KDE Connect", summary, body })
+
+console.log("Mirror")
+test("Zalo group cumulative body matches newest Ferdium message only", () => {
+    const f = ferdium("Nhóm: DEV LangTech", "Đỗ Thành Đạt: Đến thời điểm này người còn code tay từng dòng được gọi là nghệ nhân code")
+    const k = kdeN("Zalo", "Group:\u00a0DEV LangTech: Đỗ Thành Đạt: [Link] https://x.test/p/<br/>Đỗ Thành Đạt: Đến thời điểm này người còn code tay từng dòng được gọi là nghệ nhân code")
+    const pk = M.parse(k)
+    assert.equal(M.matches(M.parse(f), pk), true)
+    // Old line already relayed in the cumulative body must not match a new
+    // notification and suppress it.
+    const oldLine = ferdium("Nhóm: DEV LangTech", "Đỗ Thành Đạt: [Link] https://x.test/p/")
+    assert.equal(M.matches(M.parse(oldLine), pk), false)
+    const entries = M.latestEntries(pk)
+    assert.equal(entries.some((e) => e.core.indexOf("https://x.test") >= 0), false)
+})
+test("Zalo group report with newlines stays one message and matches when latest", () => {
+    const report = "BÁO CÁO A1 · Ca sáng 29/12\n\n1. TIẾP NHẬN\n- Cuộc chat khách thật: 1\n\nBản đầy đủ: https://agent.test/r?d=1"
+    const conv = "[lmc] test a1 gửi báo cáo zalo"
+    const f = ferdium("Nhóm: [LMC] Test A1 gửi báo cáo zalo", "Phương Linh: [Link] " + report)
+    const k = kdeN("Zalo", "Group:\u00a0[LMC] Test A1 gửi báo cáo zalo: Phương Linh: [Link] " + report)
+    const pk = M.parse(k)
+    const variant = pk.variants.find((v) => v.conv === conv)
+    assert.ok(variant)
+    assert.equal(variant.msgs.length, 1)
+    assert.equal(M.matches(M.parse(f), pk), true)
+    // Adding a newer line makes only that newer line matchable.
+    const newer = "Phương Linh: TỔNG HỢP A1 · Ca sáng 29/12"
+    const pk2 = M.parse(kdeN("Zalo", "Group:\u00a0[LMC] Test A1 gửi báo cáo zalo: Phương Linh: [Link] " + report + "<br/>" + newer))
+    const v2 = pk2.variants.find((v) => v.conv === conv)
+    assert.equal(v2.msgs.length, 2)
+    assert.equal(M.matches(M.parse(f), pk2), false)
+    assert.equal(M.matches(M.parse(ferdium("Nhóm: [LMC] Test A1 gửi báo cáo zalo", newer)), pk2), true)
+})
+test("translated mention prefix matches; 📣 is not part of the sender", () => {
+    const f = ferdium("Nhóm: [LMC] Test A1 gửi báo cáo zalo", "Niềm Lê nhắc đến bạn: @Kien ơi vụ thêm API Key của POS được chưa e")
+    const k = kdeN("Zalo", "Group:\u00a0[LMC] Test A1 gửi báo cáo zalo: 📣- Niềm Lê mentioned you: @Kien ơi vụ thêm API Key của POS được chưa e")
+    assert.equal(M.matches(M.parse(f), M.parse(k)), true)
+})
+test("direct message with trailing phone [Photo] marker matches Ferdium body", () => {
+    const f = ferdium("Quân", "a ơi cái khúc này nó đang bị lỗi e thay ảnh mới rồi á a ạ")
+    const k = kdeN("Zalo", "Quân: a ơi cái khúc này nó đang bị lỗi e thay ảnh mới rồi á a ạ\n[Photo] ")
+    assert.equal(M.matches(M.parse(f), M.parse(k)), true)
+})
+test("direct message body containing colon still matches summary sender", () => {
+    assert.equal(M.matches(M.parse(ferdium("Quân", "Note: buy milk")), M.parse(kdeN("Zalo", "Quân: Note: buy milk"))), true)
+    assert.equal(M.matches(M.parse(ferdium("Quân", "a ơi khúc này: lỗi rồi")), M.parse(kdeN("Zalo", "Quân: a ơi khúc này: lỗi rồi"))), true)
+})
+test("media-only notifications do not collapse distinct photos", () => {
+    const f = M.parse(ferdium("Quân", "[Photo]"))
+    const k = M.parse(kdeN("Zalo", "Quân: [Photo]"))
+    assert.equal(M.matches(f, k), false)
+    assert.equal(M.latestEntries(f).length, 0)
+    assert.equal(M.latestEntries(k).some((e) => e.core === "[media]"), false)
+})
+test("KDE group continuation chunk inherits previous sender", () => {
+    const k = M.parse(kdeN("Zalo", "Group: X: A: một<br/>hai tiếp"))
+    assert.equal(M.matches(M.parse(ferdium("Nhóm: X", "A: hai tiếp")), k), true)
+})
+
+test("messages separated by raw newlines each match", () => {
+    const k = M.parse(kdeN("Zalo", "Group:\u00a0X: A: một\nB: hai"))
+    assert.equal(M.matches(M.parse(ferdium("Nhóm: X", "A: một")), k), false)
+    assert.equal(M.matches(M.parse(ferdium("Nhóm: X", "B: hai")), k), true)
+})
+test("same text in another conversation, sender, or app does not match", () => {
+    const f = ferdium("Nhóm: X", "A: ok")
+    assert.equal(M.matches(M.parse(f), M.parse(kdeN("Zalo", "Group:\u00a0Y: A: ok"))), false)
+    assert.equal(M.matches(M.parse(f), M.parse(kdeN("Zalo", "Group:\u00a0X: B: ok"))), false)
+    assert.equal(M.matches(M.parse(f), M.parse({ appName: "Ferdium", summary: "Nhóm: X", body: "A: ok" })), false)
+})
+test("malformed large body with unclosed tags is handled quickly", () => {
+    const start = Date.now()
+    M.parse(kdeN("Zalo", "Quân: " + "<".repeat(100000)))
+    assert.ok(Date.now() - start < 500)
+})
+test("non-Latin sender names preserved", () => {
+    assert.equal(M.matches(M.parse(ferdium("王小明", "你好")), M.parse(kdeN("Zalo", "王小明: 你好"))), true)
+})
+test("KDE group name containing colon matches Ferdium summary", () => {
+    const f = ferdium("Nhóm: [LMC] Test: A1", "A: một")
+    const k = kdeN("Zalo", "Group: [LMC] Test: A1: A: một")
+    assert.equal(M.matches(M.parse(f), M.parse(k)), true)
+})
+test("astral HTML entities decode to full code points", () => {
+    assert.equal(M.matches(M.parse(ferdium("Quân", "Lễ 😀")), M.parse(kdeN("Zalo", "Quân: Lễ &#x1F600;"))), true)
+})
+
 // ── LauncherLogic: file picker ──
 console.log("LauncherLogic file picker")
 test("browseSplit: folder and partly typed name", () => {

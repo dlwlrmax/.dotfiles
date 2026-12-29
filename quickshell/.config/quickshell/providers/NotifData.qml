@@ -8,6 +8,7 @@ import QtQuick
 import qs.common
 import "../notification/Otp.js" as Otp
 import "../notification/Group.js" as Grp
+import "../notification/Mirror.js" as Mirror
 
 Item {
     id: notifData
@@ -33,10 +34,10 @@ Item {
     property var notifTimes: ({})
     property var timesByKey: ({})
     // Mirror-window for cross-app duplicates of the same message
-    // (e.g. Ferdium + KDE Connect WhatsApp relay): same sender + same
-    // message core arriving via two apps within mirrorWindowSec
-    // collapses to the first arrival. Sender linkage is required so
-    // unrelated identical texts never match.
+    // (e.g. Ferdium + KDE Connect Zalo relay): same conversation + sender +
+    // message core arriving via two apps within mirrorWindowSec collapses to
+    // the first arrival. Mirror.js normalizes the two body formats,
+    // including KDE's cumulative "<br/>"-separated group bodies.
     // Null-prototype map: keys are message text, so a "__proto__" body
     // must not touch the prototype.
     property var mirrorTimes: Object.create(null)
@@ -141,85 +142,37 @@ Item {
         }
     }
 
-    // Entities are decoded for comparison only (display stays PlainText
-    // raw). Otherwise KDE's "&lt;br/&gt;" never equals Ferdium's "<br/>".
-    // Numeric/hex refs + &apos;/&nbsp; covered: relays emit those while
-    // desktop clients send the literal chars.
-    function mirrorDecodeEntities(s) {
-        return s.replace(/&#x([0-9a-fA-F]+);/g, function(m, h) { return String.fromCharCode(parseInt(h, 16)) })
-            .replace(/&#(\d+);/g, function(m, d) { return String.fromCharCode(parseInt(d, 10)) })
-            .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
-    }
-
-    // Strip leading media markers the phone relay prepends after the
-    // sender prefix (photo/video/file thumbnails Ferdium does not add).
-    // /u so astral pictographs match as code points; \uFE0F so
-    // VS16-terminated markers (🖼️) strip fully instead of leaving FE0F.
-    function mirrorStripMedia(s) {
-        return s.replace(/^[📷🔗🎥🎙📄📹🖼🎞🎧📸\uFE0F]+\s*/u, "")
-    }
-
-    function mirrorSenderKey(s) {
-        return (s || "").toLowerCase()
-    }
-
-    // Normalized identity of a notification for mirror matching: the
-    // sender plus every plausible message core (full body, plus body
-    // minus a leading "sender: " prefix). Ferdium carries body=message
-    // while KDE carries body="sender: [emoji]message", so comparing
-    // both forms is what lets the pair meet.
-    function mirrorParts(notif) {
-        var sender = ((notif.summary || "").replace(/\s+/g, " ")).trim()
-        var body = mirrorDecodeEntities((notif.body || "").replace(/\s+/g, " ").trim())
-        // Null-prototype: keys are message text, and "__proto__" as a
-        // body would otherwise set the prototype instead of an entry.
-        var cores = Object.create(null)
-        var full = mirrorStripMedia(body)
-        if (full) cores[full] = true
-        var senderPart = ""
-        // 64 chars + \s*: long names and "Alice:hi" (no space) relays.
-        // False splits are harmless — sender linkage must still match.
-        var m = body.match(/^([^:]{1,64}):\s*([\s\S]+)$/)
-        if (m) {
-            senderPart = m[1].trim()
-            var rest = mirrorStripMedia(m[2].trim())
-            if (rest) cores[rest] = true
-        }
-        return { sender: sender, senderPart: senderPart, cores: cores }
-    }
-
     function isMirror(notif) {
-        var p = mirrorParts(notif)
+        var entries = Mirror.latestEntries(Mirror.parse(notif))
         var now = Date.now() / 1000
-        var ps = mirrorSenderKey(p.sender)
-        var psp = mirrorSenderKey(p.senderPart)
-        for (var key in p.cores) {
+        var app = notif.appName || ""
+        for (var mi = 0; mi < entries.length; mi++) {
+            var m = entries[mi]
             // Per-core entry LIST: same text from different senders
             // ("ok" from Alice, then "ok" from Bob) must not clobber.
-            var list = mirrorTimes[key]
+            var list = mirrorTimes[m.core]
             if (!list) continue
             for (var i = 0; i < list.length; i++) {
                 var e = list[i]
                 if (!e || now - e.t > mirrorWindowSec) continue
-                if ((e.app || "") === (notif.appName || "")) continue
-                // Case-folded: "Alice" (Ferdium) meets "alice" (relay).
-                if ((e.senderL && (e.senderL === ps || (psp && e.senderL === psp)))
-                    || (ps && e.senderPartL && ps === e.senderPartL)) return true
+                if ((e.app || "") === app) continue
+                if (e.conv !== m.conv || e.sender !== m.sender) continue
+                return true
             }
         }
         return false
     }
 
     function rememberMirror(notif) {
-        var p = mirrorParts(notif)
-        // Senderless entries can never link — don't spend cap on them.
-        if (!p.sender && !p.senderPart) return
+        var entries = Mirror.latestEntries(Mirror.parse(notif))
+        if (!entries.length) return
         var t = Date.now() / 1000
-        var entry = { t: t, app: notif.appName || "", senderL: mirrorSenderKey(p.sender), senderPartL: mirrorSenderKey(p.senderPart) }
-        for (var key in p.cores) {
-            var list = mirrorTimes[key]
-            if (!list) { list = []; mirrorTimes[key] = list }
-            list.push(entry)
+        var app = notif.appName || ""
+        for (var mi = 0; mi < entries.length; mi++) {
+            var m = entries[mi]
+            var list = mirrorTimes[m.core]
+            if (!list) { list = []; mirrorTimes[m.core] = list }
+            list.push({ t: t, app: app, sender: m.sender, conv: m.conv })
         }
         pruneMirror(t)
     }
