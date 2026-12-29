@@ -58,7 +58,6 @@ Item {
     readonly property bool narrow: width < 1200
 
     readonly property int leftCap: narrow ? 344 : compact ? 360 : 424
-    readonly property int rightCap: narrow ? 440 : compact ? 552 : 858
     readonly property int islandGap: narrow ? 10 : compact ? 4 : 16
     readonly property int leftSpacing: narrow ? 4 : compact ? 6 : 8
     readonly property int rightSpacing: narrow ? 4 : compact ? 5 : 8
@@ -543,9 +542,7 @@ Item {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         height: theme.barIslandHeight
-        width: bar.narrow
-            ? Math.min(bar.rightCap, bar.sideAvailable, rightSection.implicitWidth + 24)
-            : Math.min(bar.rightCap, bar.sideAvailable)
+        width: Math.min(bar.sideAvailable, rightSection.implicitWidth + 24)
         radius: theme.barIslandRadius
         color: theme.islandColor
         border.width: 1
