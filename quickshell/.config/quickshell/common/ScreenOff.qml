@@ -78,7 +78,7 @@ Singleton {
         root._current = action
         proc.command = [
             "bash", "-c",
-            'bash "$1" "$2"; rc=$?; if [ "$rc" -eq 0 ]; then if [ "$2" = "off" ]; then : > "$3"; else rm -f "$3"; fi; fi; exit "$rc"',
+            'if [ "$2" = "off" ]; then : > "$3" || exit 1; fi; bash "$1" "$2"; rc=$?; if [ "$rc" -eq 0 ]; then if [ "$2" = "on" ]; then rm -f "$3"; fi; elif [ "$2" = "off" ]; then rm -f "$3"; fi; exit "$rc"',
             "bash", root.dpmsScript, action, root.markerFile
         ]
         proc.running = true

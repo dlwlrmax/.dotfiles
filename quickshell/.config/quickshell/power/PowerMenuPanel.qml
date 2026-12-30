@@ -28,6 +28,7 @@ Item {
     activeFocusOnTab: true
 
     Keys.onEscapePressed: {
+        pendingScreensOff = false
         if (confirming) {
             confirming = false
             pendingAction = ""
@@ -69,6 +70,7 @@ Item {
             pendingScreensOff = true
             return
         }
+        pendingScreensOff = false
         if (act === "lock" || act === "suspend") {
             pendingAction = act
             actionProc.running = true
@@ -83,8 +85,10 @@ Item {
         if (event.isAutoRepeat) return
         if (pendingScreensOff && event.key === Qt.Key_D) {
             pendingScreensOff = false
-            root.runScreensOff()
-            return
+            if (!confirming && !holdAction) {
+                root.runScreensOff()
+                return
+            }
         }
         if (event.text.toUpperCase() === holdKey) {
             if (holdProgress < 1.0) {
@@ -136,6 +140,7 @@ Item {
             theme: root.theme
             title: confirming ? "Confirm" : (holdAction ? "Hold " + holdKey + "\u2026 " + Math.round(holdProgress * 100) + "%" : "Power")
             onClose: {
+                pendingScreensOff = false
                 if (confirming) { confirming = false; pendingAction = "" }
                 else if (holdAction) { holdAction = ""; holdKey = ""; holdProgress = 0 }
                 else root.close()
@@ -190,6 +195,7 @@ Item {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
+                            pendingScreensOff = false
                             confirming = false
                             pendingAction = ""
                         }
@@ -215,6 +221,7 @@ Item {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
+                            pendingScreensOff = false
                             actionProc.running = true
                         }
                     }
@@ -297,6 +304,7 @@ Item {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
+                            pendingScreensOff = false
                             if (modelData.action === "screensoff") {
                                 root.runScreensOff()
                             } else if (modelData.action !== "lock" && modelData.action !== "suspend") {
