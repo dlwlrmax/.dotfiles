@@ -7,7 +7,7 @@ Item {
     id: root
     property Theme theme: ThemeStore
     property bool iconOnly: false
-    property int maxTextWidth: 220
+    property real maxTextWidth: 220
     signal clicked()
 
     readonly property var tl: Hyprland.activeToplevel
@@ -34,7 +34,7 @@ Item {
             id: titleText
             visible: !root.iconOnly
             text: root.title
-            width: visible ? Math.max(0, root.maxTextWidth) : 0
+            width: visible ? Math.min(implicitWidth, Math.max(0, root.maxTextWidth)) : 0
             color: theme.subtext1
             font.pixelSize: 12
             font.weight: Font.DemiBold

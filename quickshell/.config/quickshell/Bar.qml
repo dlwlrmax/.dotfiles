@@ -58,7 +58,6 @@ Item {
     readonly property bool compact: width < 1400
     readonly property bool narrow: width < 1200
 
-    readonly property int leftCap: narrow ? 344 : compact ? 360 : 424
     readonly property int islandGap: narrow ? 10 : compact ? 4 : 16
     readonly property int leftSpacing: narrow ? 4 : compact ? 6 : 8
     readonly property int rightSpacing: narrow ? 4 : compact ? 5 : 8
@@ -432,8 +431,7 @@ Item {
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         height: theme.barIslandHeight
-        width: Math.min(leftRow.implicitWidth + 24,
-            bar.narrow ? bar.sideAvailable : bar.leftCap)
+        width: Math.min(leftRow.implicitWidth + 24, bar.sideAvailable)
         radius: theme.barIslandRadius
         color: theme.islandColor
         border.width: 1
@@ -465,7 +463,7 @@ Item {
                 id: windowTitle
                 theme: bar.theme
                 iconOnly: bar.narrow
-                maxTextWidth: bar.narrow ? 0 : Math.max(0, bar.leftCap - 24
+                maxTextWidth: bar.narrow ? 0 : Math.max(0, bar.sideAvailable - 24
                     - workspaces.width - (2 * bar.leftSpacing + 1) - 21)
                 Layout.alignment: Qt.AlignVCenter
                 onClicked: {
