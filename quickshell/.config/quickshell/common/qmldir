@@ -23,6 +23,7 @@ Sparkline 1.0 Sparkline.qml
 PickerPanel 1.0 PickerPanel.qml
 singleton Panels 1.0 Panels.qml
 singleton Prefs 1.0 Prefs.qml
+singleton ScreenOff 1.0 ScreenOff.qml
 singleton ShellPalette 1.0 ShellPalette.qml
 singleton SyncRunner 1.0 SyncRunner.qml
 singleton BackupRunner 1.0 BackupRunner.qml

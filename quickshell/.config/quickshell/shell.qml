@@ -37,6 +37,7 @@ ShellRoot {
         Db.open()
         Db.migrateFromJson()
         Prefs.load()
+        ScreenOff.init()
     }
 
     // A panel open on a monitor that disappears must not come back when it is re-plugged.
@@ -202,6 +203,8 @@ ShellRoot {
         target: "power"
         function toggle(): void { Panels.toggle("power", shell.screenNameOfFocus(), 0) }
         function close(): void { if (Panels.openName === "power") Panels.close() }
+        function screensOff(): void { ScreenOff.forceOff() }
+        function screensOn(): void { ScreenOff.forceOn() }
     }
 
     IpcHandler {

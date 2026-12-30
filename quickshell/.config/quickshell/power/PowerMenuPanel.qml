@@ -17,6 +17,12 @@ Item {
     property real holdProgress: 0
     property string holdKey: ""
     property bool canHibernate: false
+    property bool pendingScreensOff: false
+
+    function runScreensOff() {
+        root.close()
+        ScreenOff.forceOff()
+    }
 
     focus: true
     activeFocusOnTab: true
@@ -34,7 +40,10 @@ Item {
         }
     }
 
+    onActiveFocusChanged: if (!activeFocus) pendingScreensOff = false
+
     onActiveChanged: {
+        if (!active) pendingScreensOff = false
         if (active) {
             root.forceActiveFocus()
             if (!hibernateCheck.running) hibernateCheck.running = true
@@ -53,9 +62,13 @@ Item {
     Keys.onPressed: {
         if (event.isAutoRepeat || holdAction) return
         var key = event.text.toUpperCase()
-        var map = { "L": "lock", "Z": "suspend", "H": "hibernate", "R": "reboot", "S": "shutdown", "O": "logout" }
+        var map = { "L": "lock", "Z": "suspend", "H": "hibernate", "R": "reboot", "S": "shutdown", "O": "logout", "D": "screensoff" }
         var act = map[key]
         if (!act || (act === "hibernate" && !canHibernate)) return
+        if (act === "screensoff") {
+            pendingScreensOff = true
+            return
+        }
         if (act === "lock" || act === "suspend") {
             pendingAction = act
             actionProc.running = true
@@ -68,6 +81,11 @@ Item {
 
     Keys.onReleased: {
         if (event.isAutoRepeat) return
+        if (pendingScreensOff && event.key === Qt.Key_D) {
+            pendingScreensOff = false
+            root.runScreensOff()
+            return
+        }
         if (event.text.toUpperCase() === holdKey) {
             if (holdProgress < 1.0) {
                 holdAction = ""
@@ -98,7 +116,7 @@ Item {
 
     clip: true
     implicitWidth: 300
-    implicitHeight: 410
+    implicitHeight: root.canHibernate ? 430 : 346
 
     // Centered overlay (not attached to the bar): rounded on all sides.
     Rectangle {
@@ -220,12 +238,14 @@ Item {
                     { icon: "\uF2DC", label: "Hibernate", key: "H", action: "hibernate", sub: "Save to disk and power off", color: theme.blue },
                     { icon: "\uF08B", label: "Log out",   key: "O", action: "logout",    sub: "End this session",         color: theme.mauve },
                     { icon: "\uF021", label: "Reboot",    key: "R", action: "reboot",    sub: "Restart the computer",     color: theme.peach },
-                    { icon: "\uF011", label: "Shut down", key: "S", action: "shutdown",  sub: "Power off",                color: theme.red }
+                    { icon: "\uF011", label: "Shut down", key: "S", action: "shutdown",  sub: "Power off",                color: theme.red },
+                    { icon: "\uF108", label: "Screens off", key: "D", action: "screensoff", sub: "Turn off all displays", color: theme.teal }
                 ].filter(function (t) { return t.action !== "hibernate" || root.canHibernate })
 
                 delegate: Rectangle {
                     id: btn
                     Layout.fillWidth: true
+                    Layout.columnSpan: (modelData.action === "screensoff" && root.canHibernate) ? 2 : 1
                     Layout.preferredHeight: 74
                     radius: theme.radiusXl
                     color: theme.surface0
@@ -277,7 +297,9 @@ Item {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (modelData.action !== "lock" && modelData.action !== "suspend") {
+                            if (modelData.action === "screensoff") {
+                                root.runScreensOff()
+                            } else if (modelData.action !== "lock" && modelData.action !== "suspend") {
                                 pendingAction = modelData.action
                                 confirming = true
                             } else {
