@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notification · 3 hướng mockup</title>
+<link rel="stylesheet" href="../assets/mock.css">
+<style>
+  .hero.wide { grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.5fr); }
+  .style-card .shot img { background: #0d0f13; }
+  .compare-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+  table.compare { width: 100%; border-collapse: collapse; min-width: 760px; font-size: 13.5px; }
+  table.compare th {
+    text-align: left; font-family: var(--mono); font-size: 10.5px; font-weight: 400; color: var(--dim);
+    padding: 14px 16px 12px; border-bottom: 1px solid var(--line); white-space: nowrap;
+  }
+  table.compare td { padding: 14px 16px; border-bottom: 1px solid var(--line); color: #b6bccb; vertical-align: top; }
+  table.compare tr:last-child td { border-bottom: 0; }
+  table.compare td:first-child { color: var(--ink); font-weight: 600; white-space: nowrap; }
+  table.compare td:first-child small { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--dim); font-weight: 400; margin-top: 2px; }
+  .dim-note { color: var(--dim); font-size: 11.5px; font-family: var(--mono); margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topline">
+    <div class="crumb">
+      <span>quickshell / notification directions</span>
+      <span class="sep">/</span>
+      <span>31 · 12 · 2026</span>
+    </div>
+    <span class="badge"><i></i>Mockup · chưa chạm production</span>
+  </div>
+
+  <div class="hero wide">
+    <div>
+      <p class="kicker">Ba hướng thiết kế · cùng dữ liệu thật</p>
+      <h1>Thông báo, ba cách kể</h1>
+      <p class="lede">
+        Cùng nội dung thật từ <strong>Ferdium / Zalo</strong>, <strong>KDE Connect OTP</strong> và
+        <strong>Gmail HBR</strong>. Khác ở cách tổ chức bề mặt, nhịp chữ và mức độ ồn:
+        <strong>Bến</strong> nổi mềm, <strong>Sổ</strong> phẳng gọn, <strong>Bảng điện</strong> chia ngăn rõ tín hiệu.
+        Mỗi hướng nằm trọn trong một trang của file OpenPencil <code>notification-styles.fig</code>.
+      </p>
+    </div>
+    <dl class="facts">
+      <div><dt>NGUỒN</dt><dd><code>notification-styles.fig</code></dd></div>
+      <div><dt>ẢNH</dt><dd>export 1:1 · 1600px</dd></div>
+      <div><dt>POPUP</dt><dd>460 · panel 428</dd></div>
+      <div><dt>NỘI DUNG</dt><dd>Zalo · OTP · Gmail</dd></div>
+    </dl>
+  </div>
+
+  <div class="cards">
+    <a class="style-card" href="shots/01-ben.png" target="_blank" rel="noopener">
+      <div class="shot"><img src="shots/01-ben.png" alt="Hướng 01 Bến — popup nổi bo tròn"></div>
+      <div class="body">
+        <span class="idx">01 · floating surfaces</span>
+        <h3>Bến</h3>
+        <p class="desc">Nổi trên nền, bo tròn lớn, kế thừa ngôn ngữ thanh Bến: kính tối, icon tile màu app, viền mảnh và chiều sâu dịu. Popup là một hòn đảo; panel là các thẻ rời.</p>
+        <div class="meta">
+          <span class="pill">bo 20</span>
+          <span class="pill">icon tile 38</span>
+          <span class="pill">gradient mantle</span>
+          <span class="pill">mềm · gần gũi</span>
+        </div>
+        <span class="go">Xem trang 01 →</span>
+      </div>
+    </a>
+
+    <a class="style-card" href="shots/02-so.png" target="_blank" rel="noopener">
+      <div class="shot"><img src="shots/02-so.png" alt="Hướng 02 Sổ — popup phẳng cột giờ mono"></div>
+      <div class="body">
+        <span class="idx">02 · flat ledger</span>
+        <h3>Sổ</h3>
+        <p class="desc">Phẳng, viền 1px và cột giờ mono bên trái như một trang sổ ghi. Hành động là link gạch chân; panel là danh sách liền mạch ngăn bằng hairline.</p>
+        <div class="meta">
+          <span class="pill">bo 2</span>
+          <span class="pill">gutter 62</span>
+          <span class="pill">hairline 1px</span>
+          <span class="pill">gọn · dày thông tin</span>
+        </div>
+        <span class="go">Xem trang 02 →</span>
+      </div>
+    </a>
+
+    <a class="style-card" href="shots/03-bang-dien.png" target="_blank" rel="noopener">
+      <div class="shot"><img src="shots/03-bang-dien.png" alt="Hướng 03 Bảng điện — popup ba ngăn cảm biến"></div>
+      <div class="body">
+        <span class="idx">03 · signal board</span>
+        <h3>Bảng điện</h3>
+        <p class="desc">Chia mỗi thông báo thành ba ngăn: đầu, nội dung lõm và chân điều khiển. OTP hiện mã lớn màu teal, tiến trình là 8 đoạn LED, mono cho dữ liệu ngắn.</p>
+        <div class="meta">
+          <span class="pill">bo 10</span>
+          <span class="pill">3 well</span>
+          <span class="pill">mono OTP</span>
+          <span class="pill">rõ tín hiệu</span>
+        </div>
+        <span class="go">Xem trang 03 →</span>
+      </div>
+    </a>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>So nhanh</h2>
+      <span class="sub">Chọn một hướng để mình triển khai QML popup + panel theo đúng hệ đó.</span>
+    </div>
+    <div class="compare-wrap">
+      <table class="compare">
+        <thead>
+          <tr><th>HƯỚNG</th><th>POPUP</th><th>PANEL LỊCH SỬ</th><th>HỢP VỚI</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>01 Bến<small>floating surfaces</small></td>
+            <td>Bo 20px, gradient mantle → base hơi trong, icon tile 38px bo 13px, nút viên thuốc, tiến trình 2.5px sát đáy.</td>
+            <td>Thẻ rời bo 15px cách 10px trong khung bo 22px; cùng chất liệu kính tối, không cần đường kẻ.</td>
+            <td>Quyện vào thanh Bến hiện tại; ưu tiên cảm giác mềm, ít khối nhưng có chiều sâu.</td>
+          </tr>
+          <tr>
+            <td>02 Sổ<small>flat ledger</small></td>
+            <td>Bo 2px, nền phẳng, viền 1px; cột trái 62px cho giờ mono / ngày / glyph app; hành động là link gạch chân; tiến trình 2px.</td>
+            <td>Danh sách liền mạch bo 2px, ngăn bằng hairline, cột giờ mono; không bóng, không bo.</td>
+            <td>Gui tối yên tĩnh, mật độ thông báo cao trong ngày; thích kiểu sổ/editorial, nhẹ vẽ.</td>
+          </tr>
+          <tr>
+            <td>03 Bảng điện<small>signal board</small></td>
+            <td>Bo 10px, ba well bo 6px cách 8px; OTP hiện mã 25px mono teal; chân có nút chữ nhật và 8 đoạn LED tiến trình.</td>
+            <td>Khung bo 12px, mỗi mục là bảng nhỏ bo 6px với rail LED 3px bên trái và nhãn trạng thái.</td>
+            <td>Cần phân biệt nhanh tin thường / OTP / hành động; thích bảng điều khiển kỹ thuật, tín hiệu rõ.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="dim-note">Nguồn thiết kế: <code>notification-styles.fig</code> (OpenPencil, 4 trang) · Ảnh export: <code>shots/00-overview.png</code> và <code>shots/0{1,2,3}-*.png</code>. Chưa sửa QML production.</p>
+  </div>
+
+  <div class="footer-note">
+    Chọn một hướng (hoặc phối ý từ nhiều hướng) để mình triển khai popup + panel trong QML.
+  </div>
+</div>
+</body>
+</html>
