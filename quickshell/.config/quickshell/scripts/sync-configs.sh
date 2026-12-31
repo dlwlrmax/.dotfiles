@@ -242,6 +242,17 @@ run_post_cmd() {
     log "group $g: post-cmd skipped ($bin missing)"
     return 0
   fi
+  # hyprctl needs the Hyprland instance signature, which shells outside the
+  # session (git hooks, systemd units, agent shells) do not inherit; recover
+  # the newest instance from the runtime dir when it is unset.
+  if [ "$bin" = hyprctl ] && [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+    local hypr_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr" d
+    for d in $(ls -t "$hypr_dir" 2>/dev/null); do
+      [ -S "$hypr_dir/$d/.socket.sock" ] || continue
+      export HYPRLAND_INSTANCE_SIGNATURE="$d"
+      break
+    done
+  fi
   # Best-effort reload niceties must never hang the hook (e.g. swaync-client
   # blocks forever when its daemon is absent). SYNC_POST_TIMEOUT overrides for tests.
   t="${SYNC_POST_TIMEOUT:-10}"

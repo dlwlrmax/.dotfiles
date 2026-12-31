@@ -244,6 +244,35 @@ out="$(SYNC_POST_TIMEOUT=1 bash "$engine" apply --no-pull 2>/dev/null)"
 check "real apply re-links a legacy absolute link" bash -c '[ -L "$1/.config/swaync/config.json" ] && [ "$(readlink "$1/.config/swaync/config.json")" != "$2/swaync/.config/swaync/config.json" ] && case "$(readlink -f "$1/.config/swaync/config.json")" in "$2"/*) exit 0 ;; *) exit 1 ;; esac' _ "$HOME" "$DOTFILES_DIR"
 check "legacy link is kept in the timestamped backup" test -L "$(find "$HOME/.cache/dotfiles-stow-backup" -path '*/swaync/config.json' -print -quit)"
 
+# ── apply: hyprctl post-cmd recovers the instance signature when unset ──
+mkdir -p "$DOTFILES_DIR/hypr/.config/hypr" "$work/bin" \
+  "$work/run/hypr/old_sig" "$work/run/hypr/newer_stale" "$work/run/hypr/abc_123"
+printf 'test\n' > "$DOTFILES_DIR/hypr/.config/hypr/test.conf"
+touch -d '2 hours ago' "$work/run/hypr/old_sig"
+python3 - "$work/run/hypr/old_sig/.socket.sock" "$work/run/hypr/abc_123/.socket.sock" <<'PY'
+import socket, sys
+for p in sys.argv[1:]:
+    s = socket.socket(socket.AF_UNIX)
+    s.bind(p)
+PY
+touch -d '2 hours ago' "$work/run/hypr/old_sig/.socket.sock"
+touch -d '1 hour ago' "$work/run/hypr/abc_123/.socket.sock"
+# newer dir has no command socket (crashed instance) and must be skipped
+touch -d '10 minutes ago' "$work/run/hypr/newer_stale"
+printf '#!/bin/bash\nprintf "%%s\\n" "${HYPRLAND_INSTANCE_SIGNATURE:-}" > "$HYPR_SIG_OUT"\n' > "$work/bin/hyprctl"
+chmod +x "$work/bin/hyprctl"
+write_selection '{"apply":{"hypr":true}}'
+out="$(env -u HYPRLAND_INSTANCE_SIGNATURE PATH="$work/bin:$PATH" XDG_RUNTIME_DIR="$work/run" \
+  HYPR_SIG_OUT="$work/hypr-sig" bash "$engine" apply --no-pull 2>/dev/null)"
+check "hypr package is restowed with unset signature" grep -q "stowed hypr (restow)" <<< "$out"
+check "hypr post-cmd runs with the newest live instance signature" \
+  bash -c '[ "$(cat "$1/hypr-sig")" = "abc_123" ]' _ "$work"
+check "hypr post-cmd reports ok" grep -q "post-cmd ok: hyprctl reload" <<< "$out"
+out="$(HYPRLAND_INSTANCE_SIGNATURE=preset_sig PATH="$work/bin:$PATH" XDG_RUNTIME_DIR="$work/run" \
+  HYPR_SIG_OUT="$work/hypr-sig" bash "$engine" apply --no-pull 2>/dev/null)"
+check "hypr post-cmd keeps an inherited signature" \
+  bash -c '[ "$(cat "$1/hypr-sig")" = "preset_sig" ]' _ "$work"
+
 echo
 if [ "$failed" -eq 0 ]; then echo "all $passed checks passed"; exit 0; fi
 echo "$failed of $((passed + failed)) checks failed"; exit 1
