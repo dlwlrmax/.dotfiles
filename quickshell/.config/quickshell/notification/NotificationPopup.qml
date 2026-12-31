@@ -13,7 +13,7 @@ Item {
     property bool dnd: false
     // Gaming quiet mode for this screen: only critical notifications pop up.
     property bool quiet: false
-    property int maxWidth: 460
+    property int maxWidth: 426
     property int maxVisible: 2
     // Backing data source (notifData Item in shell.qml). Used to broadcast
     // dismiss requests across screens so closing one popup closes all.
@@ -88,7 +88,7 @@ Item {
         id: popupColumn
         anchors.left: parent.left
         anchors.right: parent.right
-        spacing: 8
+        spacing: 10
 
         Repeater {
             model: notificationModel
@@ -132,24 +132,23 @@ Item {
             }
         }
 
-        Rectangle {
+        Item {
             Layout.fillWidth: true
             Layout.minimumWidth: root.maxWidth
             Layout.preferredWidth: root.maxWidth
             Layout.maximumWidth: root.maxWidth
             visible: notificationModel.count > root.maxVisible
-            implicitHeight: 28
-            radius: 14
-            color: root.theme.surface1
-            border.color: root.theme.surface0
-            border.width: 1
+            implicitHeight: 22
 
             Text {
                 anchors.centerIn: parent
-                text: "+" + (notificationModel.count - root.maxVisible) + " more"
-                color: root.theme.subtext0
+                text: "// " + (notificationModel.count - root.maxVisible) + " more"
+                color: root.theme.subtext1
                 font.family: root.theme.font
-                font.pixelSize: root.theme.fontSize - 2
+                font.pixelSize: 10
+                font.weight: Font.Medium
+                font.letterSpacing: 0.2
+                font.underline: true
             }
 
             opacity: visible ? 1 : 0

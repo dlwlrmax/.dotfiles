@@ -8,6 +8,7 @@ import { dirname, join } from "node:path"
 import assert from "node:assert/strict"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
+const read = rel => readFileSync(join(root, rel), "utf8")
 
 function load(rel, names) {
     const src = readFileSync(join(root, rel), "utf8").replace(/^\.pragma library/m, "")
@@ -976,6 +977,45 @@ test("planSync: items without a title are skipped but remembered; seen list keep
     const p = K.planSync([li({ id: "e", title: "  " })], ["gone"], [], day(16), false)
     assert.deepEqual(p.add, [])
     assert.deepEqual(p.seen.slice().sort(), ["e", "gone"])
+})
+
+// ── Ledger (notification style 02 Sổ helpers) ──
+const Ledger = load("notification/Ledger.js", ["accentKey", "stampDate", "stampLabel"])
+console.log("Ledger")
+test("accentKey: app tones and urgent override", () => {
+    assert.equal(Ledger.accentKey("Ferdium", 1), "blue")
+    assert.equal(Ledger.accentKey("KDE Connect", 1), "teal")
+    assert.equal(Ledger.accentKey(" kde connect ", 1), "teal")
+    assert.equal(Ledger.accentKey("Gmail", 1), "red")
+    assert.equal(Ledger.accentKey("gmail", 1), "red")
+    assert.equal(Ledger.accentKey("Unknown", 1), "blue")
+    assert.equal(Ledger.accentKey("KDE Connect", 2), "red")
+    assert.equal(Ledger.accentKey("", 1), "blue")
+})
+test("notification chrome uses theme palette and radii", () => {
+    const popup = read("notification/NotificationPopupCard.qml")
+    const panel = read("notification/NotificationPanel.qml")
+    const card = read("notification/NotificationCard.qml")
+    assert.match(popup, /color: theme\.panelColor/)
+    assert.match(popup, /radius: theme\.radiusXl/)
+    assert.match(popup, /border\.color: theme\.surface0/)
+    assert.match(popup, /radius: root\.theme\.radiusSm/)
+    assert.match(panel, /PanelBackground \{\s*anchors\.fill: parent\s*theme: root\.theme/)
+    assert.match(card, /radius: root\.theme\.radiusSm/)
+    assert.doesNotMatch(popup + panel + card, /#[0-9a-fA-F]{6}/)
+})
+test("stampDate formats day/month and handles missing time", () => {
+    assert.equal(Ledger.stampDate(0), "")
+    const t = Math.floor(new Date(2026, 11, 31, 9, 5).getTime() / 1000)
+    assert.equal(Ledger.stampDate(t), "31/12")
+})
+test("stampLabel shows HH:mm today and dd/MM on older days", () => {
+    const now = Math.floor(new Date(2026, 11, 31, 23, 0).getTime() / 1000)
+    const today = Math.floor(new Date(2026, 11, 31, 9, 5).getTime() / 1000)
+    const older = Math.floor(new Date(2026, 10, 29, 8, 3).getTime() / 1000)
+    assert.equal(Ledger.stampLabel(0, now), "")
+    assert.equal(Ledger.stampLabel(today, now), "09:05")
+    assert.equal(Ledger.stampLabel(older, now), "29/11")
 })
 
 // ── BarOrder ──

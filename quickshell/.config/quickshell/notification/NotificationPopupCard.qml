@@ -4,8 +4,11 @@ import QtQuick.Layouts
 import Quickshell
 import qs.common
 import "Group.js" as Grp
+import "Ledger.js" as Ledger
 import "Otp.js" as Otp
 
+// Style 02 "Sổ": ledger card. Left mono gutter (time, date, app tile) |
+// 1px rule | content column; hairline bottom progress track.
 Rectangle {
     id: root
     property Theme theme: ThemeStore
@@ -29,7 +32,13 @@ Rectangle {
         ? Grp.mergedView(groupData.messages) : null
     readonly property string otpCode: Otp.extractFromNotification(root.view)
     property bool _otpCopied: false
-
+    readonly property string appName: (root.groupData && root.groupData.appName) || "Unknown"
+    readonly property var stamp: root.latest
+        ? (root.notifTimes[root.latest.id] || root.latest.timestamp || 0) : 0
+    readonly property color accentColor: {
+        var key = Ledger.accentKey(root.appName, root.latest ? root.latest.urgency : 1)
+        return key === "red" ? theme.red : key === "teal" ? theme.teal : theme.blue
+    }
     signal dismissed()
     signal dismissRequested()
     // function(notifId, text) -> bool; set by the popup. false = notification is gone.
@@ -44,7 +53,7 @@ Rectangle {
     // implicitHeight, not height: the popup's ColumnLayout (and the window sized from it)
     // only follows implicit sizes. With a plain height, a card that grows (newer, longer
     // message in the group, reply box) got cut off at its first size.
-    implicitHeight: cardLayout.implicitHeight + 20
+    implicitHeight: Math.max(92, cardLayout.implicitHeight + 20)
 
     function formatTime(unixEpoch) {
         if (!unixEpoch) return ""
@@ -174,16 +183,57 @@ Rectangle {
         }
     }
 
-    Rectangle {
+    // Left gutter: time, date, app tile; ruled off from content.
+    Item {
+        id: gutter
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        anchors.leftMargin: 8
-        anchors.topMargin: 8
-        anchors.bottomMargin: 8
-        width: 4
-        radius: 2
-        color: root.latest && root.latest.urgency === 2 ? theme.red : theme.surface1
+        width: 54
+
+        Rectangle {
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: 1
+            color: theme.surface0
+        }
+
+        Text {
+            x: 13
+            y: 11
+            text: root.formatTime(root.stamp)
+            color: root.theme.text
+            font.pixelSize: 9
+            font.weight: Font.Medium
+            font.family: root.theme.font
+        }
+        Text {
+            x: 13
+            y: 27
+            text: Ledger.stampDate(root.stamp)
+            color: root.theme.overlay1
+            font.pixelSize: 8
+            font.family: root.theme.font
+        }
+
+        Rectangle {
+            x: 16
+            y: 46
+            width: 20
+            height: 20
+            radius: root.theme.radiusSm
+            color: root.accentColor
+            Text {
+                anchors.centerIn: parent
+                text: root.appName.charAt(0).toUpperCase()
+                color: root.theme.base
+                font.pixelSize: 8
+                font.weight: Font.Bold
+                font.family: root.theme.fontUi
+            }
+        }
+
     }
 
     ColumnLayout {
@@ -191,73 +241,38 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: 10
-        anchors.leftMargin: 26
-        spacing: 6
+        anchors.leftMargin: 68
+        anchors.rightMargin: 24
+        anchors.topMargin: 11
+        spacing: 4
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 6
 
-            NotifIcon {
-                theme: root.theme
-                notif: root.latest
+            Text {
+                text: root.appName
+                color: root.theme.text
+                font.pixelSize: 10
+                font.weight: Font.DemiBold
+                font.family: root.theme.fontUi
+                elide: Text.ElideRight
+                Layout.maximumWidth: 220
             }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 1
-                Text {
-                    text: root.groupData.appName || "Unknown"
-                    color: theme.text
-                    font.pixelSize: theme.fontSize
-                    font.bold: true
-                    font.family: theme.fontUi
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                }
-                Text {
-                    // Full title; with no title the body below shows everything.
-                    text: root.view && root.view.summary ? Sanitize.formatBody(root.view.summary) : ""
-                    visible: text !== ""
-                    color: theme.subtext0
-                    font.pixelSize: theme.fontSizeMin
-                    font.family: theme.fontUi
-                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                    Layout.fillWidth: true
-                    textFormat: Text.StyledText
-                }
-            }
-
-            Rectangle {
+            Text {
                 visible: (root.groupData.count || 0) > 1
-                implicitWidth: countText.implicitWidth + 12
-                implicitHeight: 22
-                radius: 11
-                color: theme.surface1
-                Text {
-                    font.family: theme.font
-                    id: countText
-                    anchors.centerIn: parent
-                    text: root.groupData.count || 0
-                    color: theme.blue
-                    font.pixelSize: theme.fontSizeMin
-                    font.bold: true
-                }
+                text: "×" + (root.groupData.count || 0)
+                color: root.accentColor
+                font.pixelSize: 8
+                font.weight: Font.Medium
+                font.family: root.theme.font
             }
-
+            Item { Layout.fillWidth: true }
             Text {
-                text: root.formatTime(root.latest
-                    ? (root.notifTimes[root.latest.id] || root.latest.timestamp) : 0)
-                color: theme.onAccent
-                font.pixelSize: theme.fontSizeMin
-                font.family: theme.font
-            }
-            Text {
-                font.family: theme.font
                 text: Glyphs.close
-                color: theme.subtext0
-                font.pixelSize: theme.fontSize + 2
+                color: root.theme.subtext0
+                font.pixelSize: 12
+                font.family: root.theme.font
                 MouseArea {
                     anchors.fill: parent
                     anchors.margins: -6
@@ -265,6 +280,20 @@ Rectangle {
                     onClicked: root.requestDismiss()
                 }
             }
+        }
+
+        Text {
+            // Full title; with no title the body below shows everything.
+            text: root.view && root.view.summary ? Sanitize.formatBody(root.view.summary) : ""
+            visible: text !== ""
+            color: root.theme.subtext0
+            font.pixelSize: 9
+            font.family: root.theme.fontUi
+            lineHeight: 13
+            lineHeightMode: Text.FixedHeight
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            Layout.fillWidth: true
+            textFormat: Text.StyledText
         }
 
         NotifBody {
@@ -278,15 +307,20 @@ Rectangle {
             bodyList: root.view && root.view.bodyList || null
             notif: root.latest
             newestFirst: !!root.view && !root.view.merged && Grp.flips(root.latest)
-            color: theme.text
+            color: root.theme.text
+            textSize: 11
+            lineHeightPx: 15
+            paragraphSpacing: 5
         }
 
         Text {
             visible: bodyText.visible && (bodyText.truncated || root.bodyExpanded)
             text: root.bodyExpanded ? "Show less" : "Show more"
-            color: theme.blue
-            font.pixelSize: theme.fontSizeMin
-            font.family: theme.fontUi
+            color: root.accentColor
+            font.pixelSize: 10
+            font.weight: Font.Medium
+            font.family: root.theme.fontUi
+            font.underline: true
 
             MouseArea {
                 anchors.fill: parent
@@ -297,24 +331,19 @@ Rectangle {
         }
 
         // One-click copy for OTP / verification codes (auto-copied on arrival too).
-        Rectangle {
+        Text {
+            id: otpLabel
             visible: root.otpCode !== ""
-            implicitWidth: otpLabel.implicitWidth + 16
-            implicitHeight: 24
-            radius: theme.radiusMd
-            color: otpHover.hovered || root._otpCopied ? theme.surface0 : theme.surface1
+            text: root._otpCopied ? "Code copied ✓" : "Copy code " + root.otpCode
+            color: root.accentColor
+            font.pixelSize: 10
+            font.weight: Font.Medium
+            font.family: root.theme.fontUi
+            font.underline: true
 
-            Text {
-                id: otpLabel
-                anchors.centerIn: parent
-                text: root._otpCopied ? "Code copied ✓" : "Copy code " + root.otpCode
-                color: theme.blue
-                font.pixelSize: theme.fontSizeMin
-                font.family: theme.font
-            }
             MouseArea {
-                id: otpHover
                 anchors.fill: parent
+                anchors.margins: -4
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
@@ -346,7 +375,7 @@ Rectangle {
             background: Rectangle {
                 radius: theme.radiusMd
                 color: theme.surface0
-                border.color: root._replyFailed ? theme.red : replyField.activeFocus ? theme.blue : "transparent"
+                border.color: root._replyFailed ? theme.red : replyField.activeFocus ? root.accentColor : "transparent"
                 border.width: 1
             }
 
@@ -389,25 +418,32 @@ Rectangle {
             visible: root._replyFailed
             text: "Couldn't send: the notification is gone. Reply in the app."
             color: theme.red
-            font.pixelSize: theme.fontSizeMin
+            font.pixelSize: 10
             font.family: theme.fontUi
             Layout.fillWidth: true
             wrapMode: Text.Wrap
         }
+    }
 
+    // Hairline progress track along the bottom edge, inset to the card's
+    // straight section so it never pokes past the rounded corners.
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: theme.radiusXl
+        anchors.rightMargin: theme.radiusXl
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 1
+        height: 2
+        radius: 1
+        color: theme.trackOverlay
         Rectangle {
-            Layout.fillWidth: true
-            height: 3
-            radius: 1.5
-            color: theme.trackOverlay
-            Rectangle {
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: parent.width * root.progressValue
-                radius: 1.5
-                color: theme.blue
-            }
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: parent.width * root.progressValue
+            radius: 1
+            color: root.accentColor
         }
     }
 

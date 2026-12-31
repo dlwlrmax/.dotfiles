@@ -110,15 +110,14 @@ Item {
     Component.onCompleted: syncLists()
 
     clip: true
-    implicitWidth: theme.panelWidthS
-    // Content height (14px margins + header + 10 spacing + tab bar + 10 spacing
-    // + search + 10 spacing + list),
-    // capped at 640px (or the screen under the bar, if smaller); the list scrolls beyond that.
+    implicitWidth: 388
+    // Header (40) + tabs (30) + search row (2 + 28 + 6) + list + 10 bottom
+    // gutter, capped at 640px (or the screen under the bar, if smaller).
     readonly property real maxHeight: {
         var scr = root.QsWindow.window ? root.QsWindow.window.screen : null
         return Math.min(640, scr ? scr.height - theme.barHeight - theme.barPanelGap - 24 : 640)
     }
-    implicitHeight: Math.min(maxHeight, 14 + panelHeader.implicitHeight + 10 + tabBar.implicitHeight + 10 + searchField.implicitHeight + 10 + contentCol.implicitHeight + 14)
+    implicitHeight: Math.min(maxHeight, panelHeader.implicitHeight + tabBar.implicitHeight + 2 + searchField.implicitHeight + 6 + contentCol.implicitHeight + 10)
 
     // Type anywhere in the panel to search; Esc clears the query first, then closes.
     Keys.onPressed: event => {
@@ -133,83 +132,186 @@ Item {
 
     PanelBackground {
         anchors.fill: parent
+        theme: root.theme
     }
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 14
-        spacing: 10
+        spacing: 0
 
-        PanelHeader {
+        Item {
             id: panelHeader
-            theme: root.theme
-            title: "Notifications" + (root.totalCount > 0 ? " (" + root.totalCount + ")" : "")
-            onClose: root.close()
+            Layout.fillWidth: true
+            implicitHeight: 40
 
-            Badge {
-                theme: root.theme
-                text: "Clear all"
-                clr: theme.blue
-                clickable: true
-                onClicked: {
-                    if (root.dataSource && root.dataSource.clearAll)
-                        root.dataSource.clearAll()
+            Text {
+                id: panelTitle
+                x: 16
+                y: 13
+                text: "Notifications"
+                color: theme.text
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                font.family: theme.fontUi
+            }
+            Text {
+                x: panelTitle.x + panelTitle.implicitWidth + 9
+                y: 15
+                visible: root.totalCount > 0
+                text: root.totalCount + " new"
+                color: theme.teal
+                font.pixelSize: 10
+                font.weight: Font.Medium
+                font.family: theme.font
+            }
+
+            Text {
+                id: closeGlyph
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                y: 12
+                text: Glyphs.close
+                color: theme.subtext0
+                font.pixelSize: 14
+                font.family: theme.font
+
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.margins: -6
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.close()
                 }
+            }
+
+            Text {
+                anchors.right: closeGlyph.left
+                anchors.rightMargin: 14
+                y: 15
+                text: "Clear all"
+                color: theme.subtext0
+                font.pixelSize: 10
+                font.family: theme.fontUi
+                font.underline: true
+
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.margins: -4
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (root.dataSource && root.dataSource.clearAll)
+                            root.dataSource.clearAll()
+                    }
+                }
+            }
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 1
+                color: theme.surface0
             }
         }
 
         RowLayout {
             id: tabBar
             Layout.fillWidth: true
-            spacing: 6
+            Layout.leftMargin: 16
+            Layout.rightMargin: 16
+            spacing: 20
+            implicitHeight: 30
 
-            Badge {
+            Item {
+                id: unreadTab
                 Layout.fillWidth: true
-                implicitHeight: 26
-                theme: root.theme
+                Layout.preferredHeight: 30
+                readonly property bool active: root.tab === "unread"
                 readonly property int n: root.searching
                     ? root.shownLive.length + root.shownUnread.length : root.unreadCount
-                text: "Unread" + (n > 0 ? " (" + n + ")" : "")
-                pixelSize: theme.fontSize - 1
-                clr: theme.blue
-                solid: root.tab === "unread"
-                clickable: true
-                onClicked: root.tab = "unread"
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 7
+                    text: "Unread" + (unreadTab.n > 0 ? " (" + unreadTab.n + ")" : "")
+                    color: unreadTab.active ? theme.text : theme.overlay1
+                    font.pixelSize: 11
+                    font.weight: unreadTab.active ? Font.Medium : Font.Normal
+                    font.family: theme.fontUi
+                }
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 1
+                    color: unreadTab.active ? theme.text : "transparent"
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.tab = "unread"
+                }
             }
 
-            Badge {
+            Item {
+                id: readTab
                 Layout.fillWidth: true
-                implicitHeight: 26
-                theme: root.theme
+                Layout.preferredHeight: 30
+                readonly property bool active: root.tab === "read"
                 readonly property int n: root.shownRead.length
-                text: "Read" + (n > 0 ? " (" + n + ")" : "")
-                pixelSize: theme.fontSize - 1
-                clr: theme.blue
-                solid: root.tab === "read"
-                clickable: true
-                onClicked: root.tab = "read"
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 7
+                    text: "Read" + (readTab.n > 0 ? " (" + readTab.n + ")" : "")
+                    color: readTab.active ? theme.text : theme.overlay1
+                    font.pixelSize: 11
+                    font.weight: readTab.active ? Font.Medium : Font.Normal
+                    font.family: theme.fontUi
+                }
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 1
+                    color: readTab.active ? theme.text : "transparent"
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.tab = "read"
+                }
             }
         }
 
         TextField {
             id: searchField
             Layout.fillWidth: true
+            Layout.leftMargin: 16
+            Layout.rightMargin: 16
+            Layout.topMargin: 2
+            Layout.bottomMargin: 6
             implicitHeight: 28
             // Source of truth for root.query (one-way: field -> query).
             onTextChanged: root.query = text
             placeholderText: "Search notifications…"
             color: theme.text
-            placeholderTextColor: theme.overlay0
-            font.pixelSize: theme.fontSizeMin
+            placeholderTextColor: theme.subtext0
+            font.pixelSize: 11
+            font.weight: Font.Normal
             font.family: theme.fontUi
             selectByMouse: true
-            leftPadding: 8
-            rightPadding: clearSearch.visible ? clearSearch.width + 12 : 8
-            background: Rectangle {
-                radius: theme.radiusMd
-                color: theme.surface0
-                border.color: searchField.activeFocus ? theme.blue : "transparent"
-                border.width: 1
+            leftPadding: 0
+            rightPadding: clearSearch.visible ? clearSearch.width + 12 : 0
+            background: Item {
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 1
+                    color: searchField.activeFocus ? root.theme.blue : root.theme.surface0
+                }
             }
             // Non-empty: Esc clears. Empty: falls through to the overlay, which closes.
             Keys.onEscapePressed: event => {
@@ -221,7 +323,7 @@ Item {
                 id: clearSearch
                 visible: searchField.text !== ""
                 anchors.right: parent.right
-                anchors.rightMargin: 8
+                anchors.rightMargin: 2
                 anchors.verticalCenter: parent.verticalCenter
                 text: Glyphs.close
                 color: theme.subtext0
@@ -238,6 +340,7 @@ Item {
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.bottomMargin: 10
 
             Flickable {
                 id: scroll
@@ -255,25 +358,30 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    spacing: 12
+                    spacing: 0
 
                     // ── Unread (live notifications on top, then unread history) ──
                     ColumnLayout {
                         visible: root.tab === "unread"
                         Layout.fillWidth: true
-                        spacing: 6
+                        spacing: 0
 
                         RowLayout {
                             Layout.fillWidth: true
+                            Layout.leftMargin: 16
+                            Layout.rightMargin: 16
+                            Layout.topMargin: 4
+                            Layout.bottomMargin: 4
                             spacing: 8
 
                             Item { Layout.fillWidth: true }
 
                             Text {
                                 text: "Mark all read"
-                                color: theme.blue
-                                font.pixelSize: theme.fontSize - 1
-                                font.family: theme.font
+                                color: theme.subtext1
+                                font.pixelSize: 10
+                                font.family: theme.fontUi
+                                font.underline: true
                                 visible: root.unreadCount > 0 && !root.searching
 
                                 MouseArea {
@@ -295,11 +403,15 @@ Item {
                             visible: root.searching
                                 ? root.shownLive.length + root.shownUnread.length === 0
                                 : root.unreadCount === 0
+                            Layout.leftMargin: 16
+                            Layout.rightMargin: 16
+                            Layout.topMargin: 8
+                            Layout.bottomMargin: 10
                             text: root.searching ? "No matches"
                                 : root.dnd ? "Do Not Disturb is on" : "Nothing unread"
                             color: theme.subtext0
-                            font.pixelSize: theme.fontSize - 1
-                            font.family: theme.font
+                            font.pixelSize: 11
+                            font.family: theme.fontUi
                         }
 
                         // Live notifications — grouped by app, with dismiss,
@@ -312,9 +424,11 @@ Item {
                         Text {
                             visible: root.shownUnread.length > root.unreadLimit
                             Layout.alignment: Qt.AlignHCenter
-                            text: (root.shownUnread.length - root.unreadLimit) + " more…"
+                            Layout.topMargin: 4
+                            Layout.bottomMargin: 6
+                            text: "// " + (root.shownUnread.length - root.unreadLimit) + " more"
                             color: theme.subtext0
-                            font.pixelSize: theme.fontSize - 1
+                            font.pixelSize: 10
                             font.family: theme.font
                         }
                     }
@@ -323,19 +437,24 @@ Item {
                     ColumnLayout {
                         visible: root.tab === "read"
                         Layout.fillWidth: true
-                        spacing: 6
+                        spacing: 0
 
                         RowLayout {
                             Layout.fillWidth: true
+                            Layout.leftMargin: 16
+                            Layout.rightMargin: 16
+                            Layout.topMargin: 4
+                            Layout.bottomMargin: 4
                             spacing: 8
 
                             Item { Layout.fillWidth: true }
 
                             Text {
                                 text: "Clear read"
-                                color: theme.blue
-                                font.pixelSize: theme.fontSize - 1
-                                font.family: theme.font
+                                color: theme.subtext1
+                                font.pixelSize: 10
+                                font.family: theme.fontUi
+                                font.underline: true
                                 visible: root.readRows.length > 0 && !root.searching
 
                                 MouseArea {
@@ -352,10 +471,14 @@ Item {
 
                         Text {
                             visible: root.shownRead.length === 0
+                            Layout.leftMargin: 16
+                            Layout.rightMargin: 16
+                            Layout.topMargin: 8
+                            Layout.bottomMargin: 10
                             text: root.searching ? "No matches" : "No read notifications"
                             color: theme.subtext0
-                            font.pixelSize: theme.fontSize - 1
-                            font.family: theme.font
+                            font.pixelSize: 11
+                            font.family: theme.fontUi
                         }
 
                         Repeater {
@@ -366,9 +489,11 @@ Item {
                         Text {
                             visible: root.shownRead.length > root.readLimit
                             Layout.alignment: Qt.AlignHCenter
-                            text: (root.shownRead.length - root.readLimit) + " more…"
+                            Layout.topMargin: 4
+                            Layout.bottomMargin: 6
+                            text: "// " + (root.shownRead.length - root.readLimit) + " more"
                             color: theme.subtext0
-                            font.pixelSize: theme.fontSize - 1
+                            font.pixelSize: 10
                             font.family: theme.font
                         }
                     }

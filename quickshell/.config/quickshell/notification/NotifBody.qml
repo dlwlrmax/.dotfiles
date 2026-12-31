@@ -33,6 +33,10 @@ ColumnLayout {
     // A chat body listing its messages oldest-first (see Group.flips) is read
     // bottom-up with newestFirst, so the latest leads and maxLines keeps it.
     property bool newestFirst: false
+    // Sổ style exposes type scale per surface; 0 / <= 1 keep prior defaults.
+    property real textSize: 0
+    property real lineHeightPx: 0
+    property real paragraphSpacing: 8
     // Merged cards: [{ text, flip }] newest first (see Group.mergedView); flip
     // turns that body's own lines around. Overrides body/newestFirst.
     property var bodyList: null
@@ -68,7 +72,7 @@ ColumnLayout {
 
     // No reset on paragraphs change: resetting _state inside the lazily
     // evaluated chain loops; recreated delegates re-report on completion.
-    spacing: 8
+    spacing: paragraphSpacing
 
     Repeater {
         model: root.paragraphs
@@ -82,8 +86,10 @@ ColumnLayout {
             visible: budget > 0
             text: Hl.mark(modelData, root.highlight, root.highlightColor)
             color: root.color
-            font.pixelSize: root.theme.fontSizeMin
+            font.pixelSize: root.textSize > 0 ? root.textSize : root.theme.fontSizeMin
             font.family: root.theme.fontUi
+            lineHeightMode: root.lineHeightPx > 0 ? Text.FixedHeight : Text.ProportionalHeight
+            lineHeight: root.lineHeightPx > 0 ? root.lineHeightPx : 1.0
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             maximumLineCount: Math.max(1, budget)
             elide: Text.ElideRight
