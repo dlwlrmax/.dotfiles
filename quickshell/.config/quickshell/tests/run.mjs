@@ -451,7 +451,8 @@ test("newestFirst: single sender block", () => {
 })
 
 // ── Mirror (Ferdium + KDE Connect duplicate matching) ──
-const M = load("notification/Mirror.js", ["parse", "matches", "latestEntries"])
+const M = load("notification/Mirror.js", ["parse", "matches", "latestEntries", "sendersMatch", "isRecall",
+    "cachedMatch", "consumeMirror", "pruneMirrorStore", "isMediaOnly"])
 const ferdium = (summary, body) => ({ appName: "Ferdium", summary, body })
 const kdeN = (summary, body) => ({ appName: "KDE Connect", summary, body })
 
@@ -491,6 +492,111 @@ test("translated mention prefix matches; 📣 is not part of the sender", () => 
     const k = kdeN("Zalo", "Group:\u00a0[LMC] Test A1 gửi báo cáo zalo: 📣- Niềm Lê mentioned you: @Kien ơi vụ thêm API Key của POS được chưa e")
     assert.equal(M.matches(M.parse(f), M.parse(k)), true)
 })
+test("Vietnamese mention-all suffix is stripped from Ferdium sender", () => {
+    const f = ferdium("Nhóm: DEV LangTech", "Nguyễn Văn Nam nhắc cả nhóm: @All ae nhớ lịch tối mai nhé")
+    const k = kdeN("Zalo", "Group:\u00a0DEV LangTech: Nguyễn Văn Nam: @Đỗ Thành Đạt Sắp tới anh em sẽ phải dựng 58 con agent đó<br/>📣- Nguyễn Văn Nam mentioned all: @All ae nhớ lịch tối mai nhé")
+    assert.equal(M.latestEntries(M.parse(f))[0].sender, "nguyễn văn nam")
+    assert.equal(M.latestEntries(M.parse(k))[0].sender, "nguyễn văn nam")
+    assert.equal(M.matches(M.parse(f), M.parse(k)), true)
+})
+test("phone sender alias with extra display-name token matches", () => {
+    const conv = "[LMC] Test A1 gửi báo cáo zalo"
+    const core = "[Link] BÁO CÁO A1 · Ca sáng 31/12"
+    const f = ferdium("Nhóm: " + conv, "Phương Linh: " + core)
+    const k = kdeN("Zalo", "Group:\u00a0" + conv + ": Phương Linh Lmt: " + core)
+    assert.equal(M.sendersMatch("phương linh", "phương linh lmt"), true)
+    assert.equal(M.sendersMatch("phương linh lmt", "phương linh"), true)
+    assert.equal(M.sendersMatch("phương linh", "phương linhh"), false)
+    assert.equal(M.sendersMatch("lê an", "lê an lmt"), true)
+    assert.equal(M.sendersMatch("hà", "hà anh"), false)
+    assert.equal(M.sendersMatch("hà an", "hà anh"), false)
+    assert.equal(M.sendersMatch("phương", "phương linh"), false)
+    assert.equal(M.matches(M.parse(f), M.parse(k)), true)
+})
+test("recall/revert status notifications are detected and dropped", () => {
+    assert.equal(M.isRecall(ferdium("Nhóm: X", "A: Tin nhắn đã được thu hồi")), true)
+    assert.equal(M.isRecall(kdeN("Zalo", "Group:\u00a0X: A: Tin nhắn đã được thu hồi")), true)
+    assert.equal(M.isRecall(ferdium("Quân", "Tin nhắn đã được thu hồi")), true)
+    assert.equal(M.isRecall(kdeN("Zalo", "Group:\u00a0X: A: hello<br/>A: Tin nhắn đã bị thu hồi")), true)
+    assert.equal(M.isRecall(ferdium("Quân", "Message has been recalled")), true)
+    assert.equal(M.isRecall(ferdium("Quân", "Tin nhắn bị thu hồi")), true)
+    assert.equal(M.isRecall(ferdium("Quân", "Unsent message")), true)
+    assert.equal(M.isRecall(kdeN("Zalo", "Quân: revert message")), true)
+    assert.equal(M.isRecall(kdeN("Zalo", "Group:\u00a0X: Tin nhắn đã được thu hồi")), true)
+    assert.equal(M.isRecall(ferdium("Nhóm: X", "Tin nhắn đã được thu hồi")), true)
+    // A real message (or cumulative body whose newest message is real) stays.
+    assert.equal(M.isRecall(ferdium("Quân", "hello")), false)
+    assert.equal(M.isRecall(kdeN("Zalo", "Group:\u00a0X: A: Tin nhắn đã được thu hồi<br/>A: hello")), false)
+    assert.equal(M.isRecall(ferdium("Quân", "Tin nhắn đã được thu hồi nhưng mà vẫn còn")), false)
+})
+test("mirror store consumes once but tolerates immediate relay re-posts", () => {
+    const store = Object.create(null)
+    store["ok"] = [{ t: 100, app: "Ferdium", sender: "a", conv: "x" }]
+    const entries = [{ conv: "x", sender: "a", core: "ok" }]
+    assert.equal(M.consumeMirror(store, entries, "KDE Connect", 110, 900), true)
+    assert.equal(store["ok"][0].used, 110)
+    // New relay object/replaces_id re-posting the same text within grace.
+    assert.equal(M.consumeMirror(store, entries, "KDE Connect", 150, 900), true)
+    // After the grace period the same text is allowed through again.
+    assert.equal(M.consumeMirror(store, entries, "KDE Connect", 111 + 121, 900), false)
+    // A genuinely repeated message stored after that is matched once.
+    store["ok"].push({ t: 400, app: "Ferdium", sender: "a", conv: "x" })
+    assert.equal(M.consumeMirror(store, entries, "KDE Connect", 410, 900), true)
+})
+test("cached mirror body expires with the reuse grace, not the whole window", () => {
+    const entries = [{ conv: "x", sender: "linh", core: "ok" }]
+    const cache = { entries, t: 100 }
+    assert.equal(M.cachedMatch(cache, entries, 200, 900), true)
+    assert.equal(M.cachedMatch(cache, entries, 100 + 121, 900), false)
+    assert.equal(M.cachedMatch(cache, [{ conv: "x", sender: "linh", core: "new" }], 200, 900), false)
+})
+test("consumeMirror pairs a relay with the newest matching arrival", () => {
+    const store = Object.create(null)
+    store["ok"] = [
+        { t: 0, app: "Ferdium", sender: "a", conv: "x" },
+        { t: 800, app: "Ferdium", sender: "a", conv: "x" }
+    ]
+    const entries = [{ conv: "x", sender: "a", core: "ok" }]
+    assert.equal(M.consumeMirror(store, entries, "KDE Connect", 810, 900), true)
+    assert.equal(store["ok"][1].used, 810)
+    assert.equal(store["ok"][0].used, undefined)
+    // After grace, the newer stored entry is already used, so a real repeat passes.
+    assert.equal(M.consumeMirror(store, entries, "KDE Connect", 1000, 900), false)
+})
+test("mirror prune drops expired entries and caps the store", () => {
+    const store = Object.create(null)
+    store["old"] = [{ t: 100, app: "Ferdium", sender: "a", conv: "x" }]
+    store["used"] = [{ t: 100, used: 110, app: "Ferdium", sender: "a", conv: "x" }]
+    store["fresh"] = [{ t: 500, app: "Ferdium", sender: "a", conv: "x" }]
+    M.pruneMirrorStore(store, 1001, 900, 2000, 1500)
+    assert.equal(store["old"], undefined)
+    assert.equal(store["used"], undefined)
+    assert.equal(store["fresh"].length, 1)
+
+    const capped = Object.create(null)
+    capped["a"] = [
+        { t: 100, used: 800, app: "Ferdium", sender: "s", conv: "x" },
+        { t: 400, app: "Ferdium", sender: "s", conv: "x" },
+        { t: 500, app: "Ferdium", sender: "s", conv: "x" }
+    ]
+    M.pruneMirrorStore(capped, 850, 900, 2, 2)
+    assert.equal(capped["a"].length, 2)
+    assert.equal(capped["a"][0].t, 400)  // evicted by arrival time, not used time
+    assert.equal(capped["a"][1].t, 500)
+})
+test("mirror window covers KDE relay delays of minutes", () => {
+    const qml = readFileSync(join(root, "providers/NotifData.qml"), "utf8")
+    const m = qml.match(/property int mirrorWindowSec:\s*(\d+)/)
+    assert.ok(m, "mirrorWindowSec declaration missing")
+    assert.ok(Number(m[1]) >= 600, `mirrorWindowSec=${m[1]} too short for phone relay delays`)
+    assert.match(qml, /Mirror\.cachedMatch\(/)
+    assert.match(qml, /Mirror\.consumeMirror\(/)
+    assert.match(qml, /notif\._mirrorEntries = \{ entries: entries, t: now \}/)
+    assert.equal((qml.match(/Mirror\.isRecall\(notif\)/g) || []).length >= 3, true)
+    assert.match(qml, /if \(Mirror\.isRecall\(notif\)\) \{\s*notif\.tracked = false\s*watchReplacement\(notif\)/)
+    assert.equal((qml.match(/Mirror\.isMediaOnly\(notif\)/g) || []).length >= 2, true)
+    assert.match(qml, /Mirror\.isMediaOnly\(notif\)[\s\S]{0,60}related = null/)
+})
 test("direct message with trailing phone [Photo] marker matches Ferdium body", () => {
     const f = ferdium("Quân", "a ơi cái khúc này nó đang bị lỗi e thay ảnh mới rồi á a ạ")
     const k = kdeN("Zalo", "Quân: a ơi cái khúc này nó đang bị lỗi e thay ảnh mới rồi á a ạ\n[Photo] ")
@@ -500,12 +606,75 @@ test("direct message body containing colon still matches summary sender", () => 
     assert.equal(M.matches(M.parse(ferdium("Quân", "Note: buy milk")), M.parse(kdeN("Zalo", "Quân: Note: buy milk"))), true)
     assert.equal(M.matches(M.parse(ferdium("Quân", "a ơi khúc này: lỗi rồi")), M.parse(kdeN("Zalo", "Quân: a ơi khúc này: lỗi rồi"))), true)
 })
-test("media-only notifications do not collapse distinct photos", () => {
+test("media-only notifications normalize to one comparable token", () => {
     const f = M.parse(ferdium("Quân", "[Photo]"))
     const k = M.parse(kdeN("Zalo", "Quân: [Photo]"))
-    assert.equal(M.matches(f, k), false)
-    assert.equal(M.latestEntries(f).length, 0)
-    assert.equal(M.latestEntries(k).some((e) => e.core === "[media]"), false)
+    assert.equal(M.latestEntries(f).length, 1)
+    assert.equal(M.latestEntries(f)[0].core, "[media]")
+    assert.equal(M.latestEntries(k)[0].core, "[media]")
+    assert.equal(M.matches(f, k), true)
+})
+test("marker kinds stay distinct and emoji-decorated markers still classify", () => {
+    const photo = M.parse(ferdium("Quân", "[Photo]"))
+    const link = M.parse(ferdium("Quân", "[Link]"))
+    const contact = M.parse(ferdium("Quân", "[Contact]"))
+    assert.equal(M.latestEntries(link)[0].core, "[link]")
+    assert.equal(M.latestEntries(contact)[0].core, "[contact]")
+    assert.equal(M.matches(photo, link), false)
+    assert.equal(M.matches(photo, contact), false)
+    for (const body of ["📷 [Photo]", "[Photo] 📷", "🖼 [Hình ảnh]", "📷"]) {
+        const p = M.parse(ferdium("Quân", body))
+        assert.equal(M.latestEntries(p)[0].core, "[media]", body)
+    }
+})
+test("caption markers normalize in either emoji/marker order", () => {
+    for (const body of ["[Photo] 📷 hello", "📷 [Photo] hello", "hello\n[Photo] 📷", "hello\n📷 [Photo]"]) {
+        const p = M.parse(ferdium("Quân", body))
+        assert.equal(M.latestEntries(p)[0].core, "hello", body)
+    }
+    assert.equal(
+        M.matches(M.parse(ferdium("Quân", "[Photo] 📷 hello")), M.parse(kdeN("Zalo", "Quân: hello\n[Photo] 📷"))),
+        true
+    )
+})
+test("literal Label: [Photo] in direct chat still matches mirror", () => {
+    assert.equal(
+        M.matches(M.parse(ferdium("Quân", "Note: [Photo]")), M.parse(kdeN("Zalo", "Quân: Note: [Photo]"))),
+        true
+    )
+})
+test("media-only detection survives colon in KDE group name", () => {
+    const conv = "[LMC] Test: A1"
+    const f = ferdium("Nhóm: " + conv, "A: [Photo]")
+    const k = kdeN("Zalo", "Group:\u00a0" + conv + ": A: [Photo]")
+    assert.equal(M.isMediaOnly(f), true)
+    assert.equal(M.isMediaOnly(k), true)
+    assert.equal(M.matches(M.parse(f), M.parse(k)), true)
+})
+test("consecutive media-only notifications stay distinct for one-to-one pairing", () => {
+    const conv = "LMC|| SALES x BCN LEAD"
+    const photo = (id) => ({ id, appName: "Ferdium", summary: "Nhóm: " + conv, body: "Diễm Linh Bùi: [Hình ảnh] " })
+    assert.equal(M.isMediaOnly(photo(1)), true)
+    assert.equal(M.isMediaOnly(ferdium(conv, "Diễm: hello")), false)
+    // Both photos stored; one KDE relay consumes only the newest stored photo.
+    const store = Object.create(null)
+    for (const n of [photo(1), photo(2)]) {
+        for (const e of M.latestEntries(M.parse(n))) {
+            (store[e.core] || (store[e.core] = [])).push({ t: 100, app: "Ferdium", sender: e.sender, conv: e.conv })
+        }
+    }
+    const k = M.parse(kdeN("Zalo", "Group:\u00a0" + conv + ": Diễm Linh Bùi: [Photos]"))
+    assert.equal(M.consumeMirror(store, M.latestEntries(k), "KDE Connect", 102, 900), true)
+    assert.equal(store["[media]"][0].used, undefined)
+    assert.equal(store["[media]"][1].used, 102)
+})
+test("KDE cumulative photo update mirrors the separate Ferdium photo", () => {
+    const conv = "LMC|| SALES x BCN LEAD"
+    const f = ferdium("Nhóm: " + conv, "Diễm Linh Bùi: [Hình ảnh] ")
+    const k = kdeN("Zalo", "Group:\u00a0" + conv + ": 📣- Diễm Linh Bùi mentioned you: [Link] https://erp.hbrholdings.vn/langmaster/data-sharing-plan/detail/57\n\nảnh 1\n\nảnh 2<br/>Diễm Linh Bùi: [Photos] ")
+    assert.equal(M.latestEntries(M.parse(f))[0].core, "[media]")
+    assert.equal(M.latestEntries(M.parse(k)).some((e) => e.core === "[media]"), true)
+    assert.equal(M.matches(M.parse(f), M.parse(k)), true)
 })
 test("KDE group continuation chunk inherits previous sender", () => {
     const k = M.parse(kdeN("Zalo", "Group: X: A: một<br/>hai tiếp"))
@@ -549,7 +718,7 @@ test("direct message over 16KB matches after prefix stripping", () => {
     const msg = "x".repeat(20000)
     assert.equal(M.matches(M.parse(ferdium("Quân", msg)), M.parse(kdeN("Zalo", "Quân: " + msg))), true)
 })
-test("marker-only chunks produce no bogus core and reset latest", () => {
+test("marker-only chunks produce only the media token, never bogus sender cores", () => {
     const cases = [
         kdeN("Zalo", "Quân: [Photo]"),
         kdeN("Zalo", "Group:\u00a0X: A: [Photo]"),
@@ -561,7 +730,7 @@ test("marker-only chunks produce no bogus core and reset latest", () => {
         const pk = M.parse(k)
         const entries = M.latestEntries(pk)
         assert.equal(entries.some((e) => e.core === "a:" || e.core === "quân:" || e.core === "quân"), false)
-        assert.equal(entries.length, 0)
+        assert.equal(entries.some((e) => e.core === "[media]"), true)
         assert.equal(M.matches(M.parse(ferdium("Nhóm: X", "A: hello")), pk), false)
         assert.equal(M.matches(M.parse(ferdium("Quân", "hello")), pk), false)
     }

@@ -41,7 +41,8 @@ Item {
     // Null-prototype map: keys are message text, so a "__proto__" body
     // must not touch the prototype.
     property var mirrorTimes: Object.create(null)
-    property int mirrorWindowSec: 30
+    // Phone relays can lag desktop by minutes (observed up to ~10 min).
+    property int mirrorWindowSec: 900
     property var history: []
     // Total unread = live (active) notifications + unread history rows that
     // are not already represented by a live entry. This is the bar badge's
@@ -145,22 +146,15 @@ Item {
     function isMirror(notif) {
         var entries = Mirror.latestEntries(Mirror.parse(notif))
         var now = Date.now() / 1000
+        // A suppressed notification object can be updated in place (KDE
+        // cumulative body trims old lines) while keeping the same newest
+        // message. Cache it only for the mirror window.
+        if (Mirror.cachedMatch(notif._mirrorEntries, entries, now, mirrorWindowSec)) return true
+        notif._mirrorEntries = null
         var app = notif.appName || ""
-        for (var mi = 0; mi < entries.length; mi++) {
-            var m = entries[mi]
-            // Per-core entry LIST: same text from different senders
-            // ("ok" from Alice, then "ok" from Bob) must not clobber.
-            var list = mirrorTimes[m.core]
-            if (!list) continue
-            for (var i = 0; i < list.length; i++) {
-                var e = list[i]
-                if (!e || now - e.t > mirrorWindowSec) continue
-                if ((e.app || "") === app) continue
-                if (e.conv !== m.conv || e.sender !== m.sender) continue
-                return true
-            }
-        }
-        return false
+        if (!Mirror.consumeMirror(mirrorTimes, entries, app, now, mirrorWindowSec)) return false
+        notif._mirrorEntries = { entries: entries, t: now }
+        return true
     }
 
     function rememberMirror(notif) {
@@ -178,33 +172,9 @@ Item {
     }
 
     function pruneMirror(now) {
-        var keys = Object.keys(mirrorTimes)
-        var total = 0
-        var i, j, l
-        for (i = 0; i < keys.length; i++) {
-            l = mirrorTimes[keys[i]]
-            for (j = l.length - 1; j >= 0; j--) if (now - l[j].t > mirrorWindowSec) l.splice(j, 1)
-            if (!l.length) delete mirrorTimes[keys[i]]
-            else total += l.length
-        }
-        // Expiry alone can't bound a fresh-message flood: drop oldest
-        // first past the cap instead of growing without bound.
-        if (total > 300) {
-            var all = []
-            keys = Object.keys(mirrorTimes)
-            for (i = 0; i < keys.length; i++) {
-                l = mirrorTimes[keys[i]]
-                for (j = 0; j < l.length; j++) all.push({ k: keys[i], e: l[j] })
-            }
-            all.sort(function(a, b) { return a.e.t - b.e.t })
-            for (i = 0; i < all.length - 250; i++) {
-                l = mirrorTimes[all[i].k]
-                if (!l) continue
-                var idx = l.indexOf(all[i].e)
-                if (idx >= 0) l.splice(idx, 1)
-                if (!l.length) delete mirrorTimes[all[i].k]
-            }
-        }
+        // Expiry alone can't bound a fresh-message flood: drop oldest first
+        // past the cap instead of growing without bound.
+        Mirror.pruneMirrorStore(mirrorTimes, now, mirrorWindowSec, 2000, 1500)
     }
 
     // Chat apps relayed by KDE Connect (Zalo groups, ...) keep ONE
@@ -286,6 +256,11 @@ Item {
     function handleNotification(notif) {
         if (dnd) return
         if (isContentless(notif)) return
+        if (Mirror.isRecall(notif)) {
+            notif.tracked = false
+            watchReplacement(notif)
+            return
+        }
 
         if (!timesLoaded) {
             pendingNotifs = pendingNotifs.concat([notif])
@@ -293,7 +268,8 @@ Item {
         }
 
         var key = notifKey(notif)
-        if (timesByKey[key] !== undefined
+        var mediaOnly = Mirror.isMediaOnly(notif)
+        if (!mediaOnly && timesByKey[key] !== undefined
             && Date.now() - startupTime < 5000) {
             notif.tracked = false
             return
@@ -303,9 +279,14 @@ Item {
         var oldBody = related && related.kind === "update" ? related.body : undefined
 
         if (related && related.kind === "dup") {
-            notif.tracked = false   // phone re-sent the same text: no popup/sound/row
-            watchReplacement(notif)
-            return
+            if (mediaOnly) {
+                // Consecutive photos share the marker-only body but are distinct.
+                related = null
+            } else {
+                notif.tracked = false   // phone re-sent the same text: no popup/sound/row
+                watchReplacement(notif)
+                return
+            }
         }
 
         // Cross-app mirror (Ferdium + KDE Connect relay of the same
@@ -382,11 +363,16 @@ Item {
     // body): keep it silent while it still mirrors another app, or promote it
     // once it carries a genuinely new message.
     function handleSuppressedReplacement(notif, oldBody) {
+        if (Mirror.isRecall(notif)) return
         var related = findRelated(notif)
         maybeCopyOtp(notif, oldBody)
         if (related && related.kind === "dup") {
-            notif.tracked = false
-            return
+            if (Mirror.isMediaOnly(notif)) {
+                related = null
+            } else {
+                notif.tracked = false
+                return
+            }
         }
         if (isMirror(notif)) {
             notif.tracked = false
@@ -397,6 +383,14 @@ Item {
     }
 
     function handleReplaced(notif, oldBody) {
+        if (Mirror.isRecall(notif)) {
+            // Do not replace the old message row with a recall notice; close
+            // the mutated live card and dismiss any popup snapshot while
+            // keeping the original history row.
+            notif.tracked = false
+            requestDismissPopup(notif.id)
+            return
+        }
         // History: the old row is superseded; record the new text as a fresh row.
         if (notif._dbId !== undefined && notif._dbId !== null) Db.deleteHistoryRow(notif._dbId)
         addNotifTime(notif)

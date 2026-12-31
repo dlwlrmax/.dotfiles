@@ -52,7 +52,13 @@ var MARKER_SRC = "\\[\\s*(?:photo|photos|image|images|hình ảnh|hinh anh|ảnh
 var LEADING_MARKER = new RegExp("^\\s*(?:" + MARKER_SRC + "\\s*)+", "i")
 // A relay marker appended on its own trailing line: "...text\n[Photo] ".
 var TRAILING_LINE_MARKER = new RegExp("\\s*\\n\\s*(?:" + MARKER_SRC + "\\s*)+$", "i")
-var MEDIA_EMOJI = /^[📷🔗🎥🎙📄📹🖼🎞🎧📸\uFE0F]+\s*/u
+var PHOTO_MARKER = /\[\s*(?:photo|photos|image|images|hình ảnh|hinh anh|ảnh)\s*\]/i
+var LINK_MARKER = /\[\s*link\s*\]/i
+var CONTACT_MARKER = /\[\s*(?:contact(?: card)?|danh thiếp|danh thiep)\s*\]/i
+var EMOJI_SRC = "[📷🔗🎥🎙📄📹🖼🎞🎧📸\\uFE0F]"
+var BOUNDARY_SRC = "(?:" + MARKER_SRC + "|" + EMOJI_SRC + ")"
+var LEADING_BOUNDARY = new RegExp("^\\s*" + BOUNDARY_SRC + "(?:\\s*" + BOUNDARY_SRC + ")*\\s*", "iu")
+var TRAILING_LINE_BOUNDARY = new RegExp("\\s*\\n\\s*" + BOUNDARY_SRC + "(?:\\s*" + BOUNDARY_SRC + ")*\\s*$", "iu")
 
 // Leading punctuation/emoji/symbol decorations are stripped, but letters and
 // numbers from any script (CJK, Cyrillic, ...) are preserved.
@@ -86,13 +92,46 @@ function hasMeaningfulText(core) {
     return false
 }
 
-function normCore(text) {
+var MEDIA_CORE = "[media]"
+var LINK_CORE = "[link]"
+var CONTACT_CORE = "[contact]"
+
+function isMarkerCore(core) {
+    return core === MEDIA_CORE || core === LINK_CORE || core === CONTACT_CORE
+        || /^\[(?:media|link|contact)(?:\+(?:media|link|contact))*\]$/.test(core || "")
+}
+
+// Marker-only bodies ("[Hình ảnh]", "[Photos]", "📷 [Photo]") get one token
+// per marker kind so the Ferdium/KDE copies match one-to-one without making
+// unrelated photo/link/contact notices look identical.
+function stripBoundaries(text) {
     var s = String(text || "")
-    s = s.replace(LEADING_MARKER, " ")
-    s = s.replace(MEDIA_EMOJI, "")
-    s = s.replace(LEADING_MARKER, " ")
-    s = s.replace(TRAILING_LINE_MARKER, "")
-    var out = norm(s)
+    for (var n = 0; n < 16; n++) {
+        var prev = s
+        s = s.replace(LEADING_BOUNDARY, " ")
+        s = s.replace(TRAILING_LINE_BOUNDARY, " ")
+        s = s.replace(/^\s+|\s+$/g, "")
+        if (s === prev) break
+    }
+    return s
+}
+
+function markerToken(text) {
+    var orig = String(text || "")
+    if (!orig) return ""
+    if (stripBoundaries(orig) !== "") return ""
+    var kinds = []
+    if (PHOTO_MARKER.test(orig) || /[📷🖼🎞📸🎥📹]/u.test(orig)) kinds.push("media")
+    if (LINK_MARKER.test(orig) || /🔗/u.test(orig)) kinds.push("link")
+    if (CONTACT_MARKER.test(orig)) kinds.push("contact")
+    return kinds.length ? "[" + kinds.join("+") + "]" : ""
+}
+
+function normCore(text) {
+    var raw = String(text || "")
+    var token = markerToken(raw)
+    if (token) return token
+    var out = norm(stripBoundaries(raw))
     if (out.length > MAX_CORE) out = out.slice(0, MAX_CORE)
     return out
 }
@@ -114,7 +153,23 @@ function stripLeadingDecorations(s) {
 function cleanSender(s) {
     var t = stripLeadingDecorations(String(s || ""))
     // Mention relays prepend "📣- " and may add "mentioned you/all".
-    return norm(t.replace(/\s+(?:mentioned you|mentioned all|nhắc đến bạn|nhắc đến tất cả)\s*$/i, ""))
+    return norm(t.replace(/\s+(?:mentioned (?:you|all|everyone)|nhắc(?: đến)? (?:bạn|tất cả(?: mọi người)?|cả nhóm|mọi người))\s*$/i, ""))
+}
+
+// Phone relays sometimes use a longer account alias than desktop
+// ("Phương Linh Lmt" vs "Phương Linh"). Accept a word-boundary prefix only
+// from a complete multi-token name (at least 5 chars), so short given names
+// ("Hà", "An") never collapse different people with a shared first name.
+function aliasPrefix(short, long) {
+    return short.length >= 5 && short.split(" ").length >= 2
+        && long.indexOf(short + " ") === 0
+}
+
+function sendersMatch(a, b) {
+    var x = norm(a), y = norm(b)
+    if (!x || !y) return false
+    if (x === y) return true
+    return aliasPrefix(x, y) || aliasPrefix(y, x)
 }
 
 // "Name: message" -> { sender, core, raw }. A recognized prefix with an empty
@@ -155,11 +210,11 @@ function parseCandidates(text, fallbackSender, directContext) {
     if (pref) {
         if (!pref.core || !hasMeaningfulText(pref.core)) return out
         addMessage(out, seen, { sender: pref.sender, core: pref.core })
-        if (directContext) {
-            // Direct-chat bodies can legitimately start with "Note: ..."; the
-            // summary carries the real sender there, so also keep the
-            // unprefixed interpretation.
-            var fb = cleanSender(fallbackSender || "")
+        var fb = cleanSender(fallbackSender || "")
+        if (directContext && pref.sender !== fb) {
+            // Direct-chat bodies can legitimately start with "Note: [Photo]";
+            // the summary carries the real sender there, so also keep the
+            // unprefixed interpretation unless the prefix just echoes it.
             var coreFb = normCore(s)
             if (fb && hasMeaningfulText(coreFb))
                 addMessage(out, seen, { sender: fb, core: coreFb })
@@ -365,17 +420,128 @@ function latestEntries(parsed) {
     return out
 }
 
-function matches(a, b) {
-    if (!a || !b || a.app === b.app) return false
-    var ea = latestEntries(a)
-    var eb = latestEntries(b)
+// True when the newest content is a marker-only photo notification; those must
+// not be collapsed by the generic same-app "identical body = dup" rule,
+// otherwise two consecutive photos from Ferdium become one and the paired KDE
+// update consumes the only stored entry, losing the second photo entirely.
+function isMediaOnly(notif) {
+    var entries = latestEntries(parse(notif))
+    for (var i = 0; i < entries.length; i++)
+        if (entries[i].core === MEDIA_CORE) return true
+    return false
+}
+
+// Zalo (and some other chat apps) replace a recalled/unsent message with a
+// status line; relays can surface that status as its own notification. Treat a
+// notification whose newest text is only that notice as noise.
+var RECALL_RE = /^(?:tin nhắn (?:này )?(?:đã )?(?:bị |được )?thu hồi|(?:this )?message (?:has been |was |is )?(?:recalled|revoked|reverted|unsent)|(?:recalled|revoked|reverted|unsent) message|revert message)[\s.!…]*$/i
+
+function rawRecallNotice(notif) {
+    var body = prepare(String(notif && notif.body !== undefined ? notif.body : ""))
+    var parts = body.split(new RegExp(BR + "|\\n"))
+    for (var i = parts.length - 1; i >= 0; i--) {
+        var line = parts[i].trim()
+        if (!line) continue
+        if (RECALL_RE.test(norm(line))) return true
+        var cut = line.lastIndexOf(":")
+        if (cut >= 0 && RECALL_RE.test(norm(line.slice(cut + 1)))) return true
+        break
+    }
+    return false
+}
+
+function isRecall(notif) {
+    var entries = latestEntries(parse(notif))
+    for (var i = 0; i < entries.length; i++)
+        if (RECALL_RE.test(norm(entries[i].core))) return true
+    return rawRecallNotice(notif)
+}
+
+function entriesMatch(ea, eb) {
     for (var i = 0; i < ea.length; i++) {
         for (var j = 0; j < eb.length; j++) {
             if (ea[i].conv === eb[j].conv
-                && ea[i].sender === eb[j].sender
+                && sendersMatch(ea[i].sender, eb[j].sender)
                 && ea[i].core === eb[j].core)
                 return true
         }
     }
     return false
+}
+
+function matches(a, b) {
+    if (!a || !b || a.app === b.app) return false
+    return entriesMatch(latestEntries(a), latestEntries(b))
+}
+
+// A suppressed notification object can update in place while keeping the same
+// newest message (KDE cumulative body trims old lines). Reuse the cache only
+// for the same reuse grace as consumeMirror, so a genuinely repeated message
+// is not suppressed forever on one long-lived notification object.
+function cachedMatch(cache, entries, now, windowSec) {
+    return !!(cache && cache.entries && now - cache.t <= Math.min(windowSec, MIRROR_REUSE_GRACE_SEC)
+        && entriesMatch(entries, cache.entries))
+}
+
+// One stored arrival normally suppresses one relay, so a genuinely repeated
+// message ("ok", "👍") is not dropped. Mark the matched entry used instead of
+// deleting it, and keep rejecting re-posts of the same message (new relay
+// notification object / replaces_id) within a short grace period.
+var MIRROR_REUSE_GRACE_SEC = 120
+
+function consumeMirror(store, entries, app, now, windowSec) {
+    for (var mi = 0; mi < entries.length; mi++) {
+        var m = entries[mi]
+        var list = store[m.core]
+        if (!list) continue
+        // Pair with the newest matching arrival; leaving a newer unused entry
+        // behind would suppress a genuinely repeated later message.
+        for (var i = list.length - 1; i >= 0; i--) {
+            var e = list[i]
+            if (!e) continue
+            if (e.used) {
+                if (now - e.used > MIRROR_REUSE_GRACE_SEC) continue
+            } else if (now - e.t > windowSec) {
+                continue
+            }
+            if ((e.app || "") === app) continue
+            if (e.conv !== m.conv || !sendersMatch(e.sender, m.sender)) continue
+            if (!e.used) e.used = now
+            return true
+        }
+    }
+    return false
+}
+
+function pruneMirrorStore(store, now, windowSec, maxEntries, keepEntries) {
+    var keys = Object.keys(store)
+    var total = 0
+    var i, j, l
+    for (i = 0; i < keys.length; i++) {
+        l = store[keys[i]]
+        for (j = l.length - 1; j >= 0; j--) {
+            var e = l[j]
+            var expired = e.used ? now - e.used > MIRROR_REUSE_GRACE_SEC
+                : now - e.t > windowSec
+            if (expired) l.splice(j, 1)
+        }
+        if (!l.length) delete store[keys[i]]
+        else total += l.length
+    }
+    if (total > maxEntries) {
+        var all = []
+        keys = Object.keys(store)
+        for (i = 0; i < keys.length; i++) {
+            l = store[keys[i]]
+            for (j = 0; j < l.length; j++) all.push({ k: keys[i], e: l[j] })
+        }
+        all.sort(function(a, b) { return a.e.t - b.e.t })
+        for (i = 0; i < all.length - keepEntries; i++) {
+            l = store[all[i].k]
+            if (!l) continue
+            var idx = l.indexOf(all[i].e)
+            if (idx >= 0) l.splice(idx, 1)
+            if (!l.length) delete store[all[i].k]
+        }
+    }
 }
