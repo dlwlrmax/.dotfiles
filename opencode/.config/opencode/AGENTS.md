@@ -63,7 +63,10 @@ Mandatory gate before commit/push for non-trivial work: >=2 files changed, OR be
 ## MCP scoping rule
 
 Never enable an MCP server in global `~/.config/opencode/opencode.jsonc`.
-Keep it there with `"enabled": false`. Docs say the V2 field is `disabled`,
+Keep it there with `"enabled": false`.
+Exception (user request 2026-12-31): `memex` is enabled globally in
+`opencode.jsonc` — its cross-project session/memory index is intentionally
+available to every project. All other MCP servers stay disabled globally. Docs say the V2 field is `disabled`,
 but host 2.4.5 ignores `disabled` and honors legacy `enabled`
 (tested 2026-12-07: `disabled: true` left the server connected, hot reload
 of `enabled: false` disconnected it). Retest on host upgrade.
@@ -90,10 +93,12 @@ Figma specifics (tools, URLs, gotchas): see `figma-mcp` skill.
 Pasted/clipboard images never reach a text-only model — the harness drops them
 with `Cannot read "clipboard" (this model does not support image input)`.
 Do not ask the user to re-describe or re-send. The clipboard is still readable:
-`wl-paste -t image/png > /tmp/opencode/clip.png` (Wayland; `xclip -selection
-clipboard -t image/png -o` on X11), verify with `file`, then delegate to the
-`eyes` subagent with that path. Never claim you cannot see an image while it
-sits in the clipboard.
+save into the workspace at `.opencode/images/clip.png` (the plugin gitignores
+`images/`): `mkdir -p .opencode/images && wl-paste -t image/png >
+.opencode/images/clip.png` (Wayland; `xclip -selection clipboard -t image/png -o`
+on X11), verify with `file`, then delegate to the `observer` subagent with that
+workspace-relative path. Never claim you cannot see an image while it sits in
+the clipboard.
 
 ## ast_grep rule
 

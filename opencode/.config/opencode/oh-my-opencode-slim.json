@@ -7,47 +7,67 @@
       "variant": "high",
       "description": "Read-only implementation planner (ECC plan phase): maps files, phases, risks, and verification path.",
       "orchestratorPrompt": "Use @planner for a read-only implementation plan on non-trivial coding work before edits.",
-      "skills": ["verification-planning"],
-      "mcps": []
+      "skills": [
+        "verification-planning"
+      ],
+      "mcps": [
+        "memex"
+      ]
     },
     "tdd-guide": {
       "model": "opencode-go/deepseek-v4.1-flash",
       "variant": "high",
       "description": "TDD implementer (ECC test/implement phases): red-green-refactor with focused evidence.",
       "orchestratorPrompt": "Use @tdd-guide for behavior-changing implementation: write a failing test first, then implement to green.",
-      "skills": ["tdd-workflow", "coding-standards", "verification-loop", "verification-planning"],
-      "mcps": []
+      "skills": [
+        "tdd-workflow",
+        "coding-standards",
+        "verification-loop",
+        "verification-planning"
+      ],
+      "mcps": [
+        "memex"
+      ]
     },
     "verifier": {
       "model": "opencode-go/deepseek-v4.1-flash",
       "variant": "high",
       "description": "Read-only verification specialist (ECC verify phase): runs repo-pinned checks and reports exact evidence.",
       "orchestratorPrompt": "Use @verifier after edits settle for read-only checks and an evidence report (commands, exit statuses, gaps).",
-      "skills": ["verification-loop", "verification-planning"],
-      "mcps": []
+      "skills": [
+        "verification-loop",
+        "verification-planning"
+      ],
+      "mcps": [
+        "memex"
+      ]
     },
     "coder": {
       "model": "opencode-go/deepseek-v4.1-flash",
       "variant": "high",
       "description": "Coding implementation specialist: executes substantial or multi-file coding subtasks end-to-end with repo conventions and verification evidence.",
       "orchestratorPrompt": "Use @coder for substantial multi-file implementation work that needs coding judgment; use @fixer for bounded mechanical edits and @tdd-guide for test-first behavior changes.",
-      "skills": ["coding-standards", "tdd-workflow", "verification-loop"],
-      "mcps": []
-    },
-    "eyes": {
-      "model": "opencode-go/claude-haiku-5-5",
-      "description": "Reads and analyzes images when the orchestrator cannot view them — screenshots, UI mockups, design files, diagrams, charts, photos, error screens. Returns detailed structured descriptions. Use when an image is attached or referenced but the calling agent cannot process image input.",
-      "orchestratorPrompt": "Use @eyes when an image or screenshot is attached/referenced and you cannot view it; give it the file path and ask for a faithful structured description.",
-      "skills": [],
-      "mcps": []
+      "skills": [
+        "coding-standards",
+        "tdd-workflow",
+        "verification-loop"
+      ],
+      "mcps": [
+        "memex"
+      ]
     },
     "debugger": {
       "model": "opencode-go/deepseek-v4.1-flash",
       "variant": "high",
       "description": "Debugging specialist: reproduces failures, isolates root cause with evidence, and applies the smallest fix with a regression test.",
       "orchestratorPrompt": "Use @debugger for root-cause investigation and fixing failing tests or bugs when the cause is not yet clear from quick inspection.",
-      "skills": ["verification-loop", "tdd-workflow"],
-      "mcps": []
+      "skills": [
+        "verification-loop",
+        "tdd-workflow"
+      ],
+      "mcps": [
+        "memex"
+      ]
     }
   },
   "presets": {
@@ -71,7 +91,7 @@
         ],
         "mcps": []
       },
-      "librarian": {
+      "explorer": {
         "model": "openai/gpt-5.6-luna",
         "variant": "low",
         "skills": [],
@@ -80,19 +100,7 @@
           "gh_grep"
         ]
       },
-      "explorer": {
-        "model": "openai/gpt-5.6-luna",
-        "variant": "low",
-        "skills": [],
-        "mcps": []
-      },
       "designer": {
-        "model": "openai/gpt-5.6-luna",
-        "variant": "medium",
-        "skills": [],
-        "mcps": []
-      },
-      "eyes": {
         "model": "openai/gpt-5.6-luna",
         "variant": "medium",
         "skills": [],
@@ -101,6 +109,12 @@
       "fixer": {
         "model": "openai/gpt-5.6-luna",
         "variant": "high",
+        "skills": [],
+        "mcps": []
+      },
+      "observer": {
+        "model": "openai/gpt-5.6-luna",
+        "variant": "medium",
         "skills": [],
         "mcps": []
       }
@@ -129,12 +143,6 @@
         "model": "opencode-go/deepseek-v4-flash",
         "variant": "low",
         "skills": [],
-        "mcps": []
-      },
-      "librarian": {
-        "model": "opencode-go/deepseek-v4-flash",
-        "variant": "high",
-        "skills": [],
         "mcps": [
           "context7",
           "gh_grep"
@@ -145,11 +153,6 @@
         "skills": [],
         "mcps": []
       },
-      "eyes": {
-        "model": "opencode-go/claude-haiku-5-5",
-        "skills": [],
-        "mcps": []
-      },
       "fixer": {
         "model": "opencode-go/deepseek-v4-flash",
         "variant": "high",
@@ -157,7 +160,7 @@
         "mcps": []
       },
       "observer": {
-        "model": "opencode-go/mimo-v2.5",
+        "model": "opencode-go/claude-haiku-5-5",
         "skills": [],
         "mcps": []
       }
@@ -197,18 +200,6 @@
         "variant": "low",
         "temperature": 0.2,
         "skills": [],
-        "mcps": []
-      },
-      "librarian": {
-        "model": [
-          "opencode/glm-5.3-flash-free",
-          "opencode/mimo-v2.6-flash-free",
-          "openrouter/dots-studio/dots-3-note-preview:free",
-          "openrouter/openrouter/free"
-        ],
-        "variant": "high",
-        "temperature": 0.2,
-        "skills": [],
         "mcps": [
           "context7",
           "gh_grep"
@@ -220,11 +211,6 @@
           "openrouter/nvidia/nemotron-3.5-super-vl:free"
         ],
         "temperature": 0.3,
-        "skills": [],
-        "mcps": []
-      },
-      "eyes": {
-        "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
         "skills": [],
         "mcps": []
       },
@@ -272,12 +258,6 @@
         "model": "opencode-go/muse-ember-1.1",
         "variant": "low",
         "skills": [],
-        "mcps": []
-      },
-      "librarian": {
-        "model": "opencode-go/deepseek-v4.1-flash",
-        "variant": "high",
-        "skills": [],
         "mcps": [
           "context7",
           "gh_grep"
@@ -289,11 +269,6 @@
         "skills": [],
         "mcps": []
       },
-      "eyes": {
-        "model": "opencode-go/claude-haiku-5-5",
-        "skills": [],
-        "mcps": []
-      },
       "fixer": {
         "model": "opencode-go/deepseek-v4.1-flash",
         "variant": "high",
@@ -301,8 +276,7 @@
         "mcps": []
       },
       "observer": {
-        "model": "opencode-go/muse-ember-1.1",
-        "variant": "low",
+        "model": "opencode-go/claude-haiku-5-5",
         "skills": [],
         "mcps": []
       }
@@ -331,12 +305,6 @@
         "model": "opencode-go/glm-5.3-flash",
         "variant": "low",
         "skills": [],
-        "mcps": []
-      },
-      "librarian": {
-        "model": "opencode-go/qwen3.8-flash",
-        "variant": "low",
-        "skills": [],
         "mcps": [
           "context7",
           "gh_grep"
@@ -348,11 +316,6 @@
         "skills": [],
         "mcps": []
       },
-      "eyes": {
-        "model": "opencode-go/claude-haiku-5-5",
-        "skills": [],
-        "mcps": []
-      },
       "fixer": {
         "model": "opencode-go/qwen3.8-flash",
         "variant": "xhigh",
@@ -360,7 +323,7 @@
         "mcps": []
       },
       "observer": {
-        "model": "opencode-go/mimo-v2.5",
+        "model": "opencode-go/claude-haiku-5-5",
         "skills": [],
         "mcps": []
       }
@@ -370,5 +333,7 @@
     "enabled": true,
     "maxRetries": 2,
     "retryDelayMs": 1000
-  }
+  },
+  "disabled_agents": [],
+  "image_routing": "auto"
 }

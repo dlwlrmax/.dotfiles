@@ -135,6 +135,22 @@
       "headers": {
         "Authorization": "Bearer {env:ERP_TOKEN}"
       }
+    },
+    // Memex MCP — user explicitly asked for GLOBAL enable (overrides the
+    // MCP scoping rule for this server, 2026-12-31). stdio transport so no
+    // memex daemon/HTTP port is needed; indexes ~/.memex (sessions incl.
+    // OpenCode's opencode.db + memories). CLI still works via `memex`.
+    "memex": {
+      "type": "local",
+      "command": [
+        "{env:HOME}/.local/bin/memex",
+        "mcp",
+        "--transport",
+        "stdio",
+        "--non-interactive",
+        "--no-update-check"
+      ],
+      "environment": {}
     }
   },
   "provider": {
@@ -180,13 +196,6 @@
         { "action": "edit", "resource": "*.secret", "effect": "deny" },
         { "action": "edit", "resource": "*node_modules/*", "effect": "deny" },
         { "action": "edit", "resource": "*.git/*", "effect": "deny" },
-        { "action": "subagent", "resource": "*", "effect": "deny" }
-      ]
-    },
-    "eyes": {
-      "permissions": [
-        { "action": "shell", "resource": "*", "effect": "deny" },
-        { "action": "edit", "resource": "*", "effect": "deny" },
         { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
